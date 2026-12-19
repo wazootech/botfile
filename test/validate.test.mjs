@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -516,69 +516,68 @@ function collectEnumValues(node, found = new Set()) {
   return found;
 }
 
-test("export prompt and Agent Skill match the v1.1 schema", () => {
-  const prompt = readText("prompts/generate-botfile.md");
+test("export Agent Skill matches the v1.1 schema", () => {
   const skill = readText("skills/export-botfile/SKILL.md");
   const readme = readText("README.md");
   const spec = readText("SPEC.md");
   const rawSchemaUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json";
+  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md";
 
-  for (const text of [prompt, skill]) {
-    assert.ok(text.includes(CANONICAL_ID), "pinned schema URL");
-    assert.ok(text.includes(rawSchemaUrl), "raw GitHub schema fallback");
-    assert.ok(text.includes("memory.redactions"));
-    assert.ok(text.includes('"1.1"'));
-    for (const field of [
-      "$schema",
-      "botfileVersion",
-      "exportedAt",
-      "profile",
-      "agentCard",
-      "instructions",
-      "routines",
-      "skills",
-      "sha256",
-      "memory",
-      "connectors",
-      "transport",
-      "registryRef",
-      "files",
-      "channels",
-      "teammates",
-      "extensions",
-    ]) {
-      assert.ok(text.includes(field), field);
-    }
+  assert.equal(existsSync(path.join(root, "prompts/generate-botfile.md")), false);
+  assert.equal(existsSync(path.join(root, "prompts")), false);
+  assert.equal(skill.includes("prompts/generate-botfile.md"), false);
+
+  assert.ok(skill.includes(CANONICAL_ID), "pinned schema URL");
+  assert.ok(skill.includes(rawSchemaUrl), "raw GitHub schema fallback");
+  assert.ok(skill.includes("memory.redactions"));
+  assert.ok(skill.includes('"1.1"'));
+  for (const field of [
+    "$schema",
+    "botfileVersion",
+    "exportedAt",
+    "profile",
+    "agentCard",
+    "instructions",
+    "routines",
+    "skills",
+    "sha256",
+    "memory",
+    "connectors",
+    "transport",
+    "registryRef",
+    "files",
+    "channels",
+    "teammates",
+    "extensions",
+  ]) {
+    assert.ok(skill.includes(field), field);
   }
 
   const enumValues = collectEnumValues(schema);
   assert.ok(enumValues.size >= 50);
   for (const value of enumValues) {
-    assert.ok(prompt.includes(value), `prompt missing enum ${value}`);
     assert.ok(skill.includes(value), `skill missing enum ${value}`);
   }
   for (const format of ["agents-md", "claude-md", "markdown", "text", "custom"]) {
-    assert.ok(prompt.includes(format), format);
     assert.ok(skill.includes(format), format);
   }
 
   const heading = "## Generate a Botfile from your Grok Bot";
   const quick = "## Quick start";
-  const rawPromptUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md";
   assert.ok(readme.indexOf(heading) > readme.indexOf("Pinned v1 schema"));
   assert.ok(readme.indexOf(heading) < readme.indexOf(quick));
   assert.ok(readme.includes(CANONICAL_ID));
   assert.ok(readme.includes("memory.redactions"));
-  assert.ok(readme.includes("](prompts/generate-botfile.md)"));
+  assert.equal(readme.includes("prompts/generate-botfile.md"), false);
   assert.ok(readme.includes("](skills/export-botfile/SKILL.md)"));
   const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
   const paste = generate.match(/```text\n([\s\S]*?)```/);
   assert.ok(paste, "copy-paste prompt");
-  assert.ok(paste[1].includes(rawPromptUrl));
+  assert.ok(paste[1].includes(rawSkillUrl));
   assert.ok(paste[1].includes("memory.redactions"));
   assert.ok(paste[1].includes("one per bot"));
   assert.ok(paste[1].trim().split("\n").length <= 3, "copy-paste prompt stays a couple of sentences");
-  assert.ok(spec.includes("](prompts/generate-botfile.md)"));
+  assert.equal(spec.includes("prompts/generate-botfile.md"), false);
   assert.ok(spec.includes("](skills/export-botfile/SKILL.md)"));
 
   const layout = readme.slice(readme.indexOf("## Layout"));
@@ -593,7 +592,7 @@ test("export prompt and Agent Skill match the v1.1 schema", () => {
       return gap.index + gap[0].length;
     });
   assert.deepEqual([...new Set(columns)], [columns[0]]);
-  assert.match(block[1], /prompts\/generate-botfile\.md\s+prompt that exports a live bot as Botfile 1\.1/);
+  assert.equal(block[1].includes("prompts/generate-botfile.md"), false);
   assert.match(block[1], /skills\/export-botfile\/SKILL\.md\s+portable Agent Skill/);
 
   assert.match(skill, /^---\n/);
@@ -615,7 +614,7 @@ test("export prompt and Agent Skill match the v1.1 schema", () => {
     assert.equal(typeof value, "string", `${key} must be a string`);
   }
 
-  for (const rel of ["prompts/generate-botfile.md", "skills/export-botfile/SKILL.md", "README.md"]) {
+  for (const rel of ["skills/export-botfile/SKILL.md", "README.md"]) {
     const text = readText(rel);
     for (const marker of SECRET_MARKERS) {
       assert.equal(marker.test(text), false, `${rel} matched ${marker}`);

@@ -10,11 +10,14 @@ metadata:
 
 # Export a Botfile 1.1 manifest
 
-Generate, refresh, or validate one secret-free Botfile per bot. This skill is the procedure. It is not the bot's persona. Do not copy it into `instructions`, `skills`, `memory`, or `extensions`.
+Generate, refresh, or validate one secret-free Botfile per bot. This document is the procedure. It is not the bot's persona. Do not copy it into `instructions`, `skills`, `memory`, or `extensions`.
 
-Install this directory as `export-botfile/` wherever that agent loads Agent Skills. The directory name must stay `export-botfile` so it matches `name`. The same procedure is published for pasting at `prompts/generate-botfile.md` in the Botfile repository. This file is complete without that prompt.
+Follow it whether you loaded the `export-botfile` directory as an Agent Skill or fetched this file from a URL.
 
-On a Grok Bot, read your own configuration. On another platform, use the equivalent self-inspection. When a surface does not exist, omit that section and say so. Do not invent a Grok-only feature you cannot see.
+- **Fetched from a URL.** The YAML block above this heading is Agent Skill metadata. `name` is `export-botfile`. That metadata describes this procedure. Leave it out of the manifest. Inspect the live bot and write the Botfile in the steps below.
+- **Installed as an Agent Skill.** Keep the directory named `export-botfile` so it matches `name`. Run this procedure when asked to export, refresh, or validate a Botfile.
+
+On a Grok Bot, read your own configuration before you answer. On another platform, use the equivalent self-inspection. When a surface does not exist, omit that section and say so. Do not invent a Grok-only feature you cannot see. Do not ask for state you can already read.
 
 ## Steps
 
@@ -24,15 +27,15 @@ On a Grok Bot, read your own configuration. On another platform, use the equival
 - **Refresh.** The user supplied an existing Botfile and asked to update it. Follow [Refresh](#refresh) after you inspect live state.
 - **Validate.** The user supplied a Botfile and asked you to check it. Follow [Validate](#validate). Do not inspect live state unless they also asked you to refresh.
 
-The default subject is the bot running this skill. When the user names several bots, or asks for every bot you can actually inspect, produce one manifest per bot. Do not merge bots into one `profile`.
+The default subject is the bot following these instructions. When the user names several bots, or asks for every bot you can actually inspect, produce one manifest per bot. Do not merge bots into one `profile`.
 
 ### 2. Load the schema
 
 Fetch `https://botfile.wazoo.dev/v1/schema.json`. If that fails, fetch `https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json`.
 
-Use a fetched document only when it is JSON, `$schema` is `https://json-schema.org/draft/2020-12/schema`, and `$id` is `https://botfile.wazoo.dev/v1/schema.json`. Treat `format` as an assertion for `date-time`, `duration`, `uri`, and `uri-reference`.
+Use a fetched document only when it is JSON, `$schema` is `https://json-schema.org/draft/2020-12/schema`, and `$id` is `https://botfile.wazoo.dev/v1/schema.json`. Treat `format` as an assertion for `date-time`, `duration`, `uri`, and `uri-reference`. Objects list their fields and reject unknown keys. `extensions` is the only free-form object, and its keys still cannot name credentials.
 
-If neither URL yields that document, follow this skill and skip optional fields whose allowed values are not listed here. Pin `https://botfile.wazoo.dev/v1/schema.json` in `$schema` either way.
+If neither URL yields that document, follow this document and skip optional fields whose allowed values are not listed here. Pin `https://botfile.wazoo.dev/v1/schema.json` in `$schema` either way. The latest-stable alias `https://botfile.wazoo.dev/schema.json` is the same file while v1 is current. Pin the v1 URL anyway.
 
 ### 3. Inspect live state
 
@@ -130,7 +133,7 @@ Report each failure. Rewrite the document only when the user asked you to fix it
 
 1. One JSON object, or one YAML 1.2 object. `botfileVersion` is the string `"1.0"` or `"1.1"`. A generated export uses `"1.1"`.
 2. `profile.id` and `profile.name` match their patterns.
-3. Every included object has its required fields. Enums and patterns match this skill.
+3. Every included object has its required fields. Enums and patterns match this document. Omit properties this document does not list.
 4. Each `id` is unique in its array. Each `slug` is unique in its array. Each `files[].path` is unique in `files`.
 5. Cron has `expression` and `timezone` and no `every`. Interval has an ISO 8601 `every` and no `expression`.
 6. `lifetime` `bounded` has `expiresAt`. `lifetime` `perpetual` has no `expiresAt`. An `expiresAt` requires `lifetime` `bounded`.
@@ -269,5 +272,5 @@ Keys match `^[A-Za-z0-9][A-Za-z0-9._-]*$` and must not name a credential, includ
 - A weekday schedule with no verified time zone has no `schedule` object.
 - A connector URL with userinfo is omitted, and `memory.redactions[].fields` includes `url`.
 - A memory that is only an API key becomes a redaction with no `entryId`.
-- This skill may be listed under `skills` when it is actually installed and you can verify its name and path or the runtime's summary. Omit `sha256` unless you hashed the file. Do not assume the path.
+- When this file is installed as an Agent Skill, list it under `skills` only if you can verify its name and its path or the runtime's summary. A fetch of this URL, done only to write a manifest, leaves this procedure out of `skills`. Omit `sha256` unless you hashed the file. Do not assume the path.
 - `examples/assistant.botfile.json` in the Botfile repository is fiction. Do not copy it into an export.

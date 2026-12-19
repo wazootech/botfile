@@ -15,10 +15,10 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 ## Generate a Botfile from your Grok Bot
 
-Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. The full guide is [`prompts/generate-botfile.md`](prompts/generate-botfile.md). [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) is the same workflow as a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. Those instructions are [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
 
 ```text
-Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md.
+Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md.
 Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
 ```
 
@@ -63,8 +63,7 @@ The same header works with the alias:
 ```text
 schema.json                     latest stable schema (alias of the current major)
 v1/schema.json                  pinned Botfile v1 schema
-prompts/generate-botfile.md     prompt that exports a live bot as Botfile 1.1
-skills/export-botfile/SKILL.md  portable Agent Skill for the same export
+skills/export-botfile/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.1
 examples/                       valid JSON and YAML manifests
 examples/invalid/               fixtures that must fail validation
 SPEC.md                         field reference and normative rules
@@ -83,7 +82,7 @@ npm install
 npm test
 ```
 
-The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, serves both schema paths over HTTP the way a static host does, and checks that the export prompt and Agent Skill cite the pinned schema. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
+The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, serves both schema paths over HTTP the way a static host does, and checks that the Agent Skill cites the pinned schema. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
 
 ## Secret hygiene
 
