@@ -564,13 +564,20 @@ test("export prompt and Agent Skill match the v1.1 schema", () => {
 
   const heading = "## Generate a Botfile from your Grok Bot";
   const quick = "## Quick start";
+  const rawPromptUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md";
   assert.ok(readme.indexOf(heading) > readme.indexOf("Pinned v1 schema"));
   assert.ok(readme.indexOf(heading) < readme.indexOf(quick));
   assert.ok(readme.includes(CANONICAL_ID));
-  assert.ok(readme.includes(rawSchemaUrl));
   assert.ok(readme.includes("memory.redactions"));
   assert.ok(readme.includes("](prompts/generate-botfile.md)"));
   assert.ok(readme.includes("](skills/export-botfile/SKILL.md)"));
+  const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
+  const paste = generate.match(/```text\n([\s\S]*?)```/);
+  assert.ok(paste, "copy-paste prompt");
+  assert.ok(paste[1].includes(rawPromptUrl));
+  assert.ok(paste[1].includes("memory.redactions"));
+  assert.ok(paste[1].includes("one per bot"));
+  assert.ok(paste[1].trim().split("\n").length <= 3, "copy-paste prompt stays a couple of sentences");
   assert.ok(spec.includes("](prompts/generate-botfile.md)"));
   assert.ok(spec.includes("](skills/export-botfile/SKILL.md)"));
 

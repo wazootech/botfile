@@ -15,38 +15,11 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 ## Generate a Botfile from your Grok Bot
 
-Paste the prompt below into a Grok Bot. It reads that bot and returns one Botfile 1.1 manifest. Name additional bots in the same message when you want one manifest per bot, and ask for YAML if you want YAML.
-
-The block is enough when the bot can fetch the schema. [`prompts/generate-botfile.md`](prompts/generate-botfile.md) is the full prompt: every 1.1 section, plus refresh and validation, for use when the schema cannot be fetched. [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) is the same workflow as a portable [Agent Skill](https://agentskills.io/specification). Install that directory once on each bot and ask it to export, refresh, or validate a Botfile.
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. The full guide is [`prompts/generate-botfile.md`](prompts/generate-botfile.md). [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) is the same workflow as a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
 
 ```text
-Export this bot as one Botfile 1.1 manifest.
-
-Fetch https://botfile.wazoo.dev/v1/schema.json and follow it. If that URL fails, fetch https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json. Use the file only when it is JSON, its $schema is https://json-schema.org/draft/2020-12/schema, and its $id is https://botfile.wazoo.dev/v1/schema.json. Treat format as an assertion. Unknown properties are invalid. If neither URL yields that document, use only the fields and enum values named in this prompt.
-
-Inspect this bot's live state: profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates. On a Grok Bot, read your own configuration. On another platform, use the equivalent self-inspection. When several bots are requested, write one manifest per bot: one JSON object in its own code block. The schema accepts a single object.
-
-Omit any field you cannot verify. You may derive an identifier or slug from a verified name when the schema requires one and the runtime has none. In that case set profile.id to bot.<platform>.<slug> with those two pieces filled in, and derive a routine or skill id or slug from its verified name.
-
-Keep access tokens, refresh tokens, API keys, passwords, private keys, cookies, env values, and credential-bearing URLs out of every field, including prompt, content, summary, customInstructions, and extensions. A URL must not contain userinfo or a query or fragment parameter named token, api_key, apiKey, access_token, password, or secret. For each removal, append a memory.redactions entry with reason, fields, and redactedAt. Name the kind of secret and the field you cleared. Do not quote the secret.
-
-Emit JSON. Emit YAML only if the user asked for YAML. In YAML, quote botfileVersion, quote cron expressions, and quote any address that starts with #.
-
-Set $schema to https://botfile.wazoo.dev/v1/schema.json, botfileVersion to "1.1", exportedAt to the current UTC time (RFC 3339), source.platform to the verified runtime name (grok when you are a Grok Bot), and source.exportMethod to "manual". profile.id and profile.name are required.
-
-From verified state, fill these sections when they exist:
-- profile. Include agentCard only as a public http(s) URL, conventionally ending in /.well-known/agent-card.json.
-- instructions. On files[], set path and format (agents-md, claude-md, markdown, text, custom, or another lowercase token matching ^[a-z][a-z0-9_-]*$). Set sha256 only when you hashed the file (64 lowercase hex digits).
-- routines, each with id and name. schedule.kind cron requires expression and timezone and forbids every. schedule.kind interval requires an ISO 8601 every (such as PT30M) and forbids expression. trigger.type is schedule, event, webhook, manual, or message. deliverTo requires target; mode is message, digest, or file. lifetime bounded requires expiresAt. lifetime perpetual forbids expiresAt.
-- skills, each with name, plus id or slug, plus content, summary, or path. source is user, managed, plugin, or external. Include path, sha256, and version when you verified them. path for an Agent Skill points at SKILL.md.
-- memory.entries, each with id, content, and type profile, behavior, world, workstream, or note. Put every stripped secret in memory.redactions.
-- connectors, each with id, name, and type mcp, plugin, service, http, or custom. Set transport to streamable-http, http, sse, stdio, or custom only when verified. Set registryRef only when it is a registry server name, a package name, or a public http(s) URL, with no token and no env assignment.
-- files, each with name and path. Set sha256 only when you computed it.
-- channels, each with id, name, and a lowercase type such as slack, discord, teams, email, matrix, web, sms, telegram, or custom.
-- teammates, each with id and name. Set agentCard only as a public URL. relationship is peer, delegate, or supervisor.
-- extensions, for verified runtime metadata only. Keys must not name a credential. Model settings such as maxOutputTokens are allowed.
-
-This prompt is a procedure, not the bot's persona. Do not copy it into the manifest. After the manifest, name any section you could not inspect. Keep secret values out of that note.
+Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md.
+Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
 ```
 
 ## Quick start
