@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://botfile.wazoo.dev/v1/schema.json
+# Invalid on purpose: a bounded routine requires expiresAt.
+$schema: "https://botfile.wazoo.dev/v1/schema.json"
+botfileVersion: "1.0"
+profile:
+  id: bot.example.temporary
+  name: Temporary
+routines:
+  - id: routine.temporary
+    name: Temporary reminder
+    lifetime: bounded
+    prompt: Say hello once.

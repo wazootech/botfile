@@ -1,0 +1,1104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://botfile.wazoo.dev/v1/schema.json",
+  "$comment": "Botfile v1. Secret-free operational manifest for one AI bot. https://github.com/wazootech/botfile",
+  "title": "Botfile",
+  "description": "Botfile v1 is a secret-free JSON or YAML manifest of one AI bot's operational state: profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates. Documents are for review, version control, and knowledge-base sync. Tokens, passwords, API keys, private keys, and other credentials are out of scope for every field. This document is the pinned v1 schema. The latest stable alias is https://botfile.wazoo.dev/schema.json and carries the same contents while v1 is the stable major.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["botfileVersion", "profile"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Schema dialect URI for this document. Pin https://botfile.wazoo.dev/v1/schema.json or use https://botfile.wazoo.dev/schema.json for the latest stable major."
+    },
+    "botfileVersion": {
+      "$ref": "#/$defs/botfileVersion"
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp of the export, for example 2026-11-18T15:04:05Z. Producers that serialize a live bot SHOULD set this."
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "profile": {
+      "$ref": "#/$defs/profile"
+    },
+    "instructions": {
+      "$ref": "#/$defs/instructions"
+    },
+    "routines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/routine"
+      },
+      "description": "Scheduled and event-driven automations. Ids and slugs are unique within this array."
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skill"
+      },
+      "description": "Reusable skills and workflows available to the bot. Ids and slugs are unique within this array."
+    },
+    "memory": {
+      "$ref": "#/$defs/memory"
+    },
+    "connectors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/connector"
+      },
+      "description": "Connected services, MCP servers, and plugins. Record identity and scopes only. Ids are unique within this array."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/knowledgeFile"
+      },
+      "description": "Knowledge files mounted into the bot. Paths are unique within this array."
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/channel"
+      },
+      "description": "Messaging surfaces the bot can read or post to. Ids are unique within this array."
+    },
+    "teammates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/teammate"
+      },
+      "description": "Peer bots this bot coordinates with. Ids are unique within this array."
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "$defs": {
+    "botfileVersion": {
+      "title": "Botfile version",
+      "type": "string",
+      "enum": ["1.0"],
+      "description": "Document version. Published v1 documents use \"1.0\". Later compatible minors are added to this enum in place on the v1 schema URL. In YAML, quote the value so it stays a string."
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "description": "Stable identifier, unique within the array that contains it."
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "URL-safe short name, unique within the array that contains it."
+    },
+    "tag": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9:+._-]*$",
+      "description": "Lowercase facet for search and knowledge-base sync."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase hexadecimal SHA-256 of the referenced file bytes."
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$",
+      "description": "IANA time zone name, such as America/Los_Angeles, or UTC."
+    },
+    "referenceString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "format": "uri-reference",
+      "pattern": "^(?!.*://[^/\\s]*@)(?!.*[?&#](?:[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt])=).+$",
+      "description": "Workspace-relative path or URL. Absolute URLs omit userinfo and credential query parameters."
+    },
+    "publicUrl": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "format": "uri",
+      "pattern": "^(?!.*://[^/\\s]*@)(?!.*[?&#](?:[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt])=)https?://[^\\s@]+$",
+      "description": "Absolute http(s) URL with no userinfo and no credential query parameters."
+    },
+    "safePropertyName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "not": {
+        "pattern": "^(?:.*(?:[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]).*|.*(?:[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]).*|.*(?:[Rr][Ee][Ff][Rr][Ee][Ss][Hh][_-]?[Tt][Oo][Kk][Ee][Nn]).*|.*(?:[Ss][Ee][Ss][Ss][Ii][Oo][Nn][_-]?[Tt][Oo][Kk][Ee][Nn]).*|.*(?:[Ii][Dd][_-]?[Tt][Oo][Kk][Ee][Nn]).*|.*(?:[Pp][Rr][Ii][Vv][Aa][Tt][Ee][_-]?[Kk][Ee][Yy]).*|.*(?:[Cc][Ll][Ii][Ee][Nn][Tt][_-]?[Ss][Ee][Cc][Rr][Ee][Tt]).*|.*(?:[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]).*|.*(?:[Pp][Aa][Ss][Ss][Ww][Dd]).*|.*(?:[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss]?).*|.*(?:[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]).*|.*(?:[Aa][Uu][Tt][Hh][_-]?[Tt][Oo][Kk][Ee][Nn]).*|.*(?:[Bb][Ee][Aa][Rr][Ee][Rr](?:[_-]?[Tt][Oo][Kk][Ee][Nn])?).*|(?:^|.*[._-])[Ss][Ee][Cc][Rr][Ee][Tt][Ss]?(?:[._-].*|$)|[Tt][Oo][Kk][Ee][Nn][Ss]?|(?:^|.*[._-])[Tt][Oo][Kk][Ee][Nn](?:[._-].*|$)|.*[a-z][Tt][Oo][Kk][Ee][Nn]|.*[a-z][Ss][Ee][Cc][Rr][Ee][Tt]|.*[a-z][Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd])$"
+      },
+      "description": "Object key that does not name a credential. Rejects token, apiKey, api_key, password, clientSecret, botToken, and similar names. Model settings such as maxOutputTokens, max_tokens, and tokenizer remain valid."
+    },
+    "secretFreeValue": {
+      "description": "JSON value whose nested object keys do not name credentials.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/secretFreeValue"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/safePropertyName"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/secretFreeValue"
+          }
+        }
+      ]
+    },
+    "extensions": {
+      "title": "Extensions",
+      "type": "object",
+      "description": "Runtime-specific metadata. Consumers ignore keys they do not understand. Keys and nested keys must not name credentials, and values must not contain them.",
+      "propertyNames": {
+        "$ref": "#/$defs/safePropertyName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/secretFreeValue"
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["href"],
+      "properties": {
+        "rel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Link relation, such as homepage, repository, or docs.",
+          "pattern": "^[a-z0-9][a-z0-9.+-]{0,63}$"
+        },
+        "href": {
+          "$ref": "#/$defs/referenceString",
+          "description": "Link target."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Human-readable label."
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "description": "Accountable owner of the bot. Use a public name. Omit private contact details from published manifests.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name of the person, organization, or system that owns the bot."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["person", "organization", "system"],
+          "description": "What the owner is."
+        },
+        "url": {
+          "$ref": "#/$defs/publicUrl",
+          "description": "Public page for the owner."
+        }
+      }
+    },
+    "source": {
+      "title": "Source",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform"],
+      "description": "Runtime that produced this document.",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Runtime or product name, such as lumen-runtime.",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._+-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Runtime version string."
+        },
+        "exportMethod": {
+          "type": "string",
+          "enum": ["api", "cli", "manual", "snapshot"],
+          "description": "How the document was produced."
+        },
+        "instance": {
+          "$ref": "#/$defs/identifier",
+          "description": "Non-secret id of the runtime instance that exported the bot."
+        },
+        "url": {
+          "$ref": "#/$defs/publicUrl",
+          "description": "Public base URL of the runtime."
+        }
+      }
+    },
+    "profile": {
+      "title": "Profile",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "description": "Identity of the bot.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "description": "Stable id. Recommended form is bot.<catalog>.<name>."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Short role label, such as Engineering assistant."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "What the bot is for."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+          "description": "Public handle without a leading @."
+        },
+        "avatar": {
+          "$ref": "#/$defs/referenceString",
+          "description": "Avatar image as a relative path or URL."
+        },
+        "owner": {
+          "$ref": "#/$defs/owner"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "internal", "public"],
+          "description": "Who may read this manifest. Consumers SHOULD treat an omitted value as private."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          },
+          "uniqueItems": true,
+          "maxItems": 32,
+          "description": "Search facets."
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          },
+          "description": "Public links."
+        }
+      }
+    },
+    "tone": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Voice of the bot.",
+      "properties": {
+        "style": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Writing style, such as concise."
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Voice, such as calm and concrete."
+        },
+        "formality": {
+          "type": "string",
+          "enum": ["casual", "professional", "formal"],
+          "description": "How formal the bot should sound."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Extra tone guidance."
+        }
+      }
+    },
+    "instructionFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "description": "External instruction document. The path is a reference, not a copy of a secret store.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/referenceString"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What the file contains."
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "instructions": {
+      "title": "Instructions",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Persona, standing rules, preferences, and tone. Long source documents are referenced from files.",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Persona and role summary."
+        },
+        "persona": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Character and stance of the bot."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "description": "Standing behavioral rules."
+        },
+        "preferences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "description": "Standing preferences."
+        },
+        "tone": {
+          "description": "Tone as a short string or a structured voice.",
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            {
+              "$ref": "#/$defs/tone"
+            }
+          ]
+        },
+        "style": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "description": "Concrete style rules."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/instructionFile"
+          },
+          "description": "External instruction files."
+        }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "description": "When a scheduled routine runs.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["cron", "interval"],
+          "description": "cron uses expression and timezone. interval uses every."
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Cron expression of five fields (minute hour day-of-month month day-of-week), or six when the runtime accepts a leading seconds field. Evaluated in timezone. In YAML, quote the expression."
+        },
+        "every": {
+          "type": "string",
+          "format": "duration",
+          "description": "ISO 8601 duration between runs, such as PT30M or P1D."
+        },
+        "timezone": {
+          "$ref": "#/$defs/timezone"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "cron"
+              }
+            }
+          },
+          "then": {
+            "required": ["expression", "timezone"],
+            "properties": {
+              "expression": {
+                "$ref": "#/$defs/schedule/properties/expression"
+              },
+              "timezone": {
+                "$ref": "#/$defs/timezone"
+              },
+              "every": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "required": ["every"],
+            "properties": {
+              "every": {
+                "$ref": "#/$defs/schedule/properties/every"
+              },
+              "expression": false
+            }
+          }
+        }
+      ]
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "Event that starts a routine. filter is an opaque string for the source runtime.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["schedule", "event", "webhook", "manual", "message"],
+          "description": "Trigger class."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "System that emits the trigger, such as scheduler, files, or a connector id."
+        },
+        "filter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Opaque filter the source runtime understands. Botfile stores it and does not evaluate it."
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target"],
+      "description": "Where a routine sends its result.",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Channel id from channels, or a platform token such as slack."
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Destination on that channel, such as #engineering. This is an address, not a credential."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["message", "digest", "file"],
+          "description": "How the result is delivered."
+        }
+      }
+    },
+    "routine": {
+      "title": "Routine",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "description": "A scheduled or event-driven automation. Bounded routines include expiresAt. Perpetual routines omit it.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "slug": {
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "What the routine does."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the runtime should fire this routine. Consumers SHOULD treat an omitted value as true."
+        },
+        "lifetime": {
+          "type": "string",
+          "enum": ["perpetual", "bounded"],
+          "description": "perpetual runs until disabled. bounded runs through expiresAt."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 end of a bounded routine. Required when lifetime is bounded and forbidden when lifetime is perpetual."
+        },
+        "schedule": {
+          "$ref": "#/$defs/schedule"
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "description": "Instruction given to the bot when the routine runs. Keep credentials out of this text."
+        },
+        "deliverTo": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/delivery"
+          },
+          "description": "Destinations for the routine's result."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["lifetime"],
+            "properties": {
+              "lifetime": {
+                "const": "bounded"
+              }
+            }
+          },
+          "then": {
+            "required": ["expiresAt"],
+            "properties": {
+              "expiresAt": {
+                "$ref": "#/$defs/routine/properties/expiresAt"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["lifetime"],
+            "properties": {
+              "lifetime": {
+                "const": "perpetual"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expiresAt": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["expiresAt"],
+            "properties": {
+              "expiresAt": {
+                "$ref": "#/$defs/routine/properties/expiresAt"
+              }
+            }
+          },
+          "then": {
+            "required": ["lifetime"],
+            "properties": {
+              "lifetime": {
+                "const": "bounded"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "skill": {
+      "title": "Skill",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "description": "A reusable skill or workflow. Provide id or slug, and provide content, summary, or path.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "slug": {
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "When to use the skill."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["user", "managed", "plugin", "external"],
+          "description": "Where the skill comes from. user is written for this bot. managed is provided by the runtime. plugin is installed with a connector. external is fetched from path."
+        },
+        "path": {
+          "$ref": "#/$defs/referenceString",
+          "description": "Workspace-relative path or URL of the skill document."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000,
+          "description": "Inline skill body. Prefer path for long documents. Keep credentials out of this text."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Short form of the skill used when the body lives elsewhere."
+        }
+      },
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "required": ["id"],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/identifier"
+                }
+              }
+            },
+            {
+              "required": ["slug"],
+              "properties": {
+                "slug": {
+                  "$ref": "#/$defs/slug"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "required": ["content"],
+              "properties": {
+                "content": {
+                  "$ref": "#/$defs/skill/properties/content"
+                }
+              }
+            },
+            {
+              "required": ["summary"],
+              "properties": {
+                "summary": {
+                  "$ref": "#/$defs/skill/properties/summary"
+                }
+              }
+            },
+            {
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "$ref": "#/$defs/referenceString"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "entity": {
+      "description": "Who or what a memory is about.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["person", "team", "organization", "project", "system", "bot", "other"]
+            }
+          }
+        }
+      ]
+    },
+    "memoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "content"],
+      "description": "One durable memory. content is the text a knowledge base should index.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["profile", "behavior", "world", "workstream", "note"],
+          "description": "profile is who someone is. behavior is how the bot should act. world is a fact about the environment. workstream is an ongoing effort. note is anything else worth keeping."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000,
+          "description": "Memory text with credentials removed. Pair a removal with a redaction record."
+        },
+        "entity": {
+          "$ref": "#/$defs/entity"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_.:-]*$",
+          "description": "Facet for retrieval. Common values: self, user, team, project, org."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 time the memory was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 time the memory was last updated."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          },
+          "uniqueItems": true,
+          "maxItems": 32
+        }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "description": "Record that sensitive material was removed before export. The record describes the removal and does not contain the removed value.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "entryId": {
+          "$ref": "#/$defs/identifier",
+          "description": "Memory entry the redaction applies to, when that entry remains in the document."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Why material was removed, without quoting the secret."
+        },
+        "redactedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 time of the redaction."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "uniqueItems": true,
+          "description": "Field names that were cleared, such as content."
+        }
+      }
+    },
+    "memory": {
+      "title": "Memory",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Durable memories and the redactions applied during export.",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memoryEntry"
+          },
+          "description": "Durable memory entries. Ids are unique within this array."
+        },
+        "redactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/redaction"
+          },
+          "description": "Secrets and other sensitive values removed from this document. Ids are unique within this array."
+        }
+      }
+    },
+    "connector": {
+      "title": "Connector",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type"],
+      "description": "A connected service, MCP server, or plugin. Scopes name permissions. Tokens and client secrets stay in the runtime secret store.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name, such as Studio docs or Issue tracker."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["mcp", "plugin", "service", "http", "custom"],
+          "description": "Kind of connection. The product name belongs in name."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["connected", "disconnected", "pending", "error", "unknown"],
+          "description": "Last known connection status. This is a label, not a health credential."
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/*+-]*$"
+          },
+          "uniqueItems": true,
+          "description": "Permission names granted to the bot, such as docs:read. These are scope identifiers, not tokens."
+        },
+        "customInstructions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Standing instructions for this connector. Keep credentials out of this text."
+        },
+        "url": {
+          "$ref": "#/$defs/publicUrl",
+          "description": "Public endpoint of the connector, with no userinfo and no credential query parameters."
+        }
+      }
+    },
+    "knowledgeFile": {
+      "title": "File",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path"],
+      "description": "A knowledge file mounted into the bot.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "path": {
+          "$ref": "#/$defs/referenceString",
+          "description": "Workspace-relative path or URL."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$",
+          "description": "Media type, such as text/markdown."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "What the file is for."
+        },
+        "readOnly": {
+          "type": "boolean",
+          "description": "Whether the bot may modify the file. Consumers SHOULD treat an omitted value as true."
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "channel": {
+      "title": "Channel",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type"],
+      "description": "A messaging surface.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Platform token. Common values: slack, discord, teams, email, matrix, web, sms, telegram, custom."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Public address on that platform, such as #engineering. Omit credentials and private phone numbers from published manifests."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive", "error"],
+          "description": "Whether the bot currently uses this channel."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "internal", "public"],
+          "description": "Who can see traffic on this channel. Consumers SHOULD treat an omitted value as private."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "What the channel is used for."
+        }
+      }
+    },
+    "teammate": {
+      "title": "Teammate",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "description": "Another bot this bot coordinates with.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "description": "Stable id of the peer bot."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Display name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+          "description": "Public handle without a leading @."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What this peer does in relation to the bot."
+        },
+        "relationship": {
+          "type": "string",
+          "enum": ["peer", "delegate", "supervisor"],
+          "description": "peer coordinates as an equal. delegate takes work from this bot. supervisor assigns work to this bot."
+        },
+        "botfile": {
+          "$ref": "#/$defs/referenceString",
+          "description": "Path or URL of the peer's Botfile."
+        }
+      }
+    }
+  }
+}

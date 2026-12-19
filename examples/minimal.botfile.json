@@ -1,0 +1,8 @@
+{
+  "$schema": "https://botfile.wazoo.dev/v1/schema.json",
+  "botfileVersion": "1.0",
+  "profile": {
+    "id": "bot.example.minimal",
+    "name": "Minimal"
+  }
+}
