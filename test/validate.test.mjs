@@ -501,3 +501,124 @@ test("schema files validate when served as static documents", async () => {
     await once(server, "close");
   }
 });
+
+function collectEnumValues(node, found = new Set()) {
+  if (Array.isArray(node)) {
+    for (const item of node) collectEnumValues(item, found);
+    return found;
+  }
+  if (node && typeof node === "object") {
+    if (Array.isArray(node.enum) && node.enum.every((item) => typeof item === "string")) {
+      for (const item of node.enum) found.add(item);
+    }
+    for (const value of Object.values(node)) collectEnumValues(value, found);
+  }
+  return found;
+}
+
+test("export prompt and Agent Skill match the v1.1 schema", () => {
+  const prompt = readText("prompts/generate-botfile.md");
+  const skill = readText("skills/export-botfile/SKILL.md");
+  const readme = readText("README.md");
+  const spec = readText("SPEC.md");
+  const rawSchemaUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json";
+
+  for (const text of [prompt, skill]) {
+    assert.ok(text.includes(CANONICAL_ID), "pinned schema URL");
+    assert.ok(text.includes(rawSchemaUrl), "raw GitHub schema fallback");
+    assert.ok(text.includes("memory.redactions"));
+    assert.ok(text.includes('"1.1"'));
+    for (const field of [
+      "$schema",
+      "botfileVersion",
+      "exportedAt",
+      "profile",
+      "agentCard",
+      "instructions",
+      "routines",
+      "skills",
+      "sha256",
+      "memory",
+      "connectors",
+      "transport",
+      "registryRef",
+      "files",
+      "channels",
+      "teammates",
+      "extensions",
+    ]) {
+      assert.ok(text.includes(field), field);
+    }
+  }
+
+  const enumValues = collectEnumValues(schema);
+  assert.ok(enumValues.size >= 50);
+  for (const value of enumValues) {
+    assert.ok(prompt.includes(value), `prompt missing enum ${value}`);
+    assert.ok(skill.includes(value), `skill missing enum ${value}`);
+  }
+  for (const format of ["agents-md", "claude-md", "markdown", "text", "custom"]) {
+    assert.ok(prompt.includes(format), format);
+    assert.ok(skill.includes(format), format);
+  }
+
+  const heading = "## Generate a Botfile from your Grok Bot";
+  const quick = "## Quick start";
+  const rawPromptUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md";
+  assert.ok(readme.indexOf(heading) > readme.indexOf("Pinned v1 schema"));
+  assert.ok(readme.indexOf(heading) < readme.indexOf(quick));
+  assert.ok(readme.includes(CANONICAL_ID));
+  assert.ok(readme.includes("memory.redactions"));
+  assert.ok(readme.includes("](prompts/generate-botfile.md)"));
+  assert.ok(readme.includes("](skills/export-botfile/SKILL.md)"));
+  const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
+  const paste = generate.match(/```text\n([\s\S]*?)```/);
+  assert.ok(paste, "copy-paste prompt");
+  assert.ok(paste[1].includes(rawPromptUrl));
+  assert.ok(paste[1].includes("memory.redactions"));
+  assert.ok(paste[1].includes("one per bot"));
+  assert.ok(paste[1].trim().split("\n").length <= 3, "copy-paste prompt stays a couple of sentences");
+  assert.ok(spec.includes("](prompts/generate-botfile.md)"));
+  assert.ok(spec.includes("](skills/export-botfile/SKILL.md)"));
+
+  const layout = readme.slice(readme.indexOf("## Layout"));
+  const block = layout.match(/```text\n([\s\S]*?)```/);
+  assert.ok(block, "layout tree");
+  const columns = block[1]
+    .split("\n")
+    .filter((row) => row.trim())
+    .map((row) => {
+      const gap = row.match(/\s{2,}/);
+      assert.ok(gap, row);
+      return gap.index + gap[0].length;
+    });
+  assert.deepEqual([...new Set(columns)], [columns[0]]);
+  assert.match(block[1], /prompts\/generate-botfile\.md\s+prompt that exports a live bot as Botfile 1\.1/);
+  assert.match(block[1], /skills\/export-botfile\/SKILL\.md\s+portable Agent Skill/);
+
+  assert.match(skill, /^---\n/);
+  const frontmatter = skill.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(frontmatter, "SKILL.md frontmatter");
+  const meta = YAML.parse(frontmatter[1]);
+  assert.equal(meta.name, "export-botfile");
+  assert.equal(meta.name, path.basename(path.dirname(path.join(root, "skills/export-botfile/SKILL.md"))));
+  assert.match(meta.name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.ok(meta.name.length <= 64);
+  assert.equal(typeof meta.description, "string");
+  assert.ok(meta.description.length >= 1 && meta.description.length <= 1024);
+  assert.match(meta.description, /Use when/);
+  assert.equal(typeof meta.compatibility, "string");
+  assert.ok(meta.compatibility.length <= 500);
+  assert.equal(meta.license, "MIT");
+  for (const [key, value] of Object.entries(meta.metadata)) {
+    assert.equal(typeof key, "string");
+    assert.equal(typeof value, "string", `${key} must be a string`);
+  }
+
+  for (const rel of ["prompts/generate-botfile.md", "skills/export-botfile/SKILL.md", "README.md"]) {
+    const text = readText(rel);
+    for (const marker of SECRET_MARKERS) {
+      assert.equal(marker.test(text), false, `${rel} matched ${marker}`);
+    }
+  }
+});

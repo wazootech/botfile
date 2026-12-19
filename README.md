@@ -13,6 +13,15 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 `schema.json` and `v1/schema.json` are the same file while v1 is the latest stable major. Both identify themselves with `$id` `https://botfile.wazoo.dev/v1/schema.json`. The schema is self-contained, so either path can be served as a static file.
 
+## Generate a Botfile from your Grok Bot
+
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. The full guide is [`prompts/generate-botfile.md`](prompts/generate-botfile.md). [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) is the same workflow as a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
+
+```text
+Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/prompts/generate-botfile.md.
+Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
+```
+
 ## Quick start
 
 Pin v1 from JSON with `$schema`:
@@ -52,15 +61,17 @@ The same header works with the alias:
 ## Layout
 
 ```text
-schema.json            latest stable schema (alias of the current major)
-v1/schema.json         pinned Botfile v1 schema
-examples/              valid JSON and YAML manifests
-examples/invalid/      fixtures that must fail validation
-SPEC.md                field reference and normative rules
-test/validate.test.mjs schema and example checks
-test/site.test.mjs     website checks
-site/                  landing page for botfile.wazoo.dev
-scripts/build-site.mjs builds the website into _site/
+schema.json                     latest stable schema (alias of the current major)
+v1/schema.json                  pinned Botfile v1 schema
+prompts/generate-botfile.md     prompt that exports a live bot as Botfile 1.1
+skills/export-botfile/SKILL.md  portable Agent Skill for the same export
+examples/                       valid JSON and YAML manifests
+examples/invalid/               fixtures that must fail validation
+SPEC.md                         field reference and normative rules
+test/validate.test.mjs          schema and example checks
+test/site.test.mjs              website checks
+site/                           landing page for botfile.wazoo.dev
+scripts/build-site.mjs          builds the website into _site/
 ```
 
 `npm run build:site` writes the landing page and both schema paths to `_site/`. Cloudflare Workers Builds deploys it to <https://botfile.wazoo.dev> on every push to `main`, using [`wrangler.jsonc`](wrangler.jsonc).
@@ -72,7 +83,7 @@ npm install
 npm test
 ```
 
-The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, and serves both schema paths over HTTP the way a static host does. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
+The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, serves both schema paths over HTTP the way a static host does, and checks that the export prompt and Agent Skill cite the pinned schema. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
 
 ## Secret hygiene
 

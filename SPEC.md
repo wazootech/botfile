@@ -29,6 +29,8 @@ The document is an operational snapshot for documentation and sync. A runtime th
 
 Version 1.1 can also point at instruction files such as `AGENTS.md`, skill files such as `SKILL.md`, MCP servers, and A2A Agent Cards. Those formats remain separate documents. See [section 9](#9-interoperability).
 
+[`prompts/generate-botfile.md`](prompts/generate-botfile.md) and the Agent Skill at [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) restate this specification for a bot that is reading its own configuration. This document remains the normative rule.
+
 ## 2. Documents
 
 A Botfile is one JSON object. Producers MAY write it as JSON or as [YAML 1.2](https://yaml.org/spec/1.2.2/). A consumer MUST parse YAML with the YAML 1.2 core schema (or a compatible JSON schema) and then validate the resulting value against the JSON Schema.
@@ -446,4 +448,4 @@ npm install
 npm test
 ```
 
-The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. Continuous integration runs the same command on pull requests and on pushes to `main`.
+The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. It checks that [`prompts/generate-botfile.md`](prompts/generate-botfile.md) and [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) cite the pinned schema and name the fields and enum values a 1.1 export uses. Continuous integration runs the same command on pull requests and on pushes to `main`.
