@@ -1,6 +1,6 @@
 ---
 name: export-botfile
-description: "Generate, refresh, and validate a secret-free Botfile 1.1 JSON or YAML manifest from a live bot. Use when the user asks to export a Botfile, snapshot a bot, refresh a manifest, or document profile, instructions, routines, skills, memory, connectors, files, channels, or teammates."
+description: "Generate, refresh, and validate a secret-free Botfile 1.2 JSON or YAML manifest from a live bot. Use when the user asks to export a Botfile, snapshot a bot, refresh a manifest, or document profile, instructions, routines, skills, memory, connectors, files, channels, or teammates."
 license: MIT
 compatibility: "Optional network access to fetch https://botfile.wazoo.dev/v1/schema.json. Runs in Grok and in other agents that can read their own configuration."
 metadata:
@@ -8,7 +8,7 @@ metadata:
   version: "1.0"
 ---
 
-# Export a Botfile 1.1 manifest
+# Export a Botfile 1.2 manifest
 
 Generate, refresh, or validate one secret-free Botfile per bot. This document is the procedure. It is not the bot's persona. Do not copy it into `instructions`, `skills`, `memory`, or `extensions`.
 
@@ -41,7 +41,7 @@ If neither URL yields that document, follow this document and skip optional fiel
 
 Read only what the runtime actually stores for that bot:
 
-- profile: display name, stable id, handle, role, description, avatar, owner, visibility, links, public Agent Card URL
+- profile: display name, stable id, handle, role, description, avatar, owner, visibility, links, public Agent Card URL, public accounts on other platforms
 - instructions: persona, standing rules, preferences, tone, style, and instruction files such as `AGENTS.md` or `CLAUDE.md`
 - routines: name, enabled flag, lifetime, schedule, trigger, prompt, delivery targets
 - skills: name, origin, `SKILL.md` path, version label, and the runtime's own summary or body
@@ -49,7 +49,7 @@ Read only what the runtime actually stores for that bot:
 - connectors: services and MCP servers, including kind, transport, registry id, scopes, public endpoint, and status
 - files: mounted knowledge files, paths, media types, and whether the bot may write them
 - channels: messaging surfaces, platform, public address, status, visibility
-- teammates: other bots, relationship, and a public Botfile or Agent Card URL
+- teammates: other bots, handle, relationship, a public Botfile or Agent Card URL, and public accounts on other platforms
 
 Use the runtime's text. You may shorten `instructions.summary` from the verified persona, and you may split a verified list into one string per item. Do not add facts.
 
@@ -59,7 +59,7 @@ Keep categories distinct. Instruction files go in `instructions.files[]`. Skills
 
 Emit keys in this order, skipping anything you omit: `$schema`, `botfileVersion`, `exportedAt`, `source`, `profile`, `instructions`, `routines`, `skills`, `memory`, `connectors`, `files`, `channels`, `teammates`, `extensions`.
 
-A new export sets `botfileVersion` to the string `"1.1"`. `"1.0"` is the older document version. In YAML, quote `botfileVersion`. An unquoted `1.1` is a number and does not validate.
+A new export sets `botfileVersion` to the string `"1.2"`. `"1.0"` and `"1.1"` are older document versions and stay valid. In YAML, quote `botfileVersion`. An unquoted `1.2` is a number and does not validate.
 
 Set `exportedAt` to the actual current UTC time, RFC 3339, when you know it. Set `source.platform` to the verified runtime name (`grok` when you are a Grok Bot and no finer name is reported) and `source.exportMethod` to `manual` for a conversational export, `api` for an export API, `cli` for a command-line export, or `snapshot` for a saved configuration. Omit `source` when you cannot name the platform.
 
@@ -76,7 +76,7 @@ Leave these out of every field, including `prompt`, `content`, `summary`, `descr
 - env values and env assignments (`TOKEN=...`, `${TOKEN}`)
 - URLs and connection strings that embed those values
 
-A public URL (`profile.agentCard`, `teammates[].agentCard`, connector `url`, an `https` `registryRef`) is `http` or `https` with no userinfo and no query or fragment parameter named `token`, `api_key`, `api-key`, `apiKey`, `access_token`, `access-token`, `accessToken`, `password`, or `secret`, in any letter case.
+A public URL (`profile.agentCard`, `teammates[].agentCard`, `identities[].url`, connector `url`, an `https` `registryRef`) is `http` or `https` with no userinfo and no query or fragment parameter named `token`, `api_key`, `api-key`, `apiKey`, `access_token`, `access-token`, `accessToken`, `password`, or `secret`, in any letter case.
 
 Do not add `token`, `apiKey`, `password`, or `clientSecret` properties. `extensions` rejects credential-like keys at every level. `maxOutputTokens`, `max_tokens`, and `tokenizer` are model settings and stay when the runtime reports them.
 
@@ -105,7 +105,7 @@ Default to JSON, two-space indentation. Use YAML only when the user asked. A YAM
 ```yaml
 # yaml-language-server: $schema=https://botfile.wazoo.dev/v1/schema.json
 $schema: "https://botfile.wazoo.dev/v1/schema.json"
-botfileVersion: "1.1"
+botfileVersion: "1.2"
 ```
 
 In YAML, quote cron expressions and any address that starts with `#`.
@@ -125,13 +125,13 @@ Run [Validate](#validate) on the document you just wrote. Fix your export until 
 3. Update changed fields. Append new objects. Drop objects that are gone. Keep the previous order of objects that remain.
 4. Set `exportedAt` to now when you know the time.
 5. Keep redactions that are still accurate. Append redactions for newly removed secrets. If the previous file contains a secret, drop it and record a redaction. Do not copy the secret forward.
-6. Set `botfileVersion` to `"1.1"` when the document includes `profile.agentCard`, `teammates[].agentCard`, `instructions.files[].format`, `skills[].sha256`, `skills[].version`, `connectors[].transport`, or `connectors[].registryRef`. Leave a valid `"1.0"` document on `"1.0"` when none of those fields were added.
+6. Set `botfileVersion` to `"1.2"` when the document includes `profile.identities`, `teammates[].identities`, or a handle with a dot or a `[bot]` suffix. Otherwise set it to `"1.1"` when the document includes `profile.agentCard`, `teammates[].agentCard`, `instructions.files[].format`, `skills[].sha256`, `skills[].version`, `connectors[].transport`, or `connectors[].registryRef`. Leave a valid `"1.0"` or `"1.1"` document on its version when none of the newer fields were added.
 
 ## Validate
 
 Report each failure. Rewrite the document only when the user asked you to fix it, or when you are checking an export you just generated.
 
-1. One JSON object, or one YAML 1.2 object. `botfileVersion` is the string `"1.0"` or `"1.1"`. A generated export uses `"1.1"`.
+1. One JSON object, or one YAML 1.2 object. `botfileVersion` is the string `"1.0"`, `"1.1"`, or `"1.2"`. A generated export uses `"1.2"`.
 2. `profile.id` and `profile.name` match their patterns.
 3. Every included object has its required fields. Enums and patterns match this document. Omit properties this document does not list.
 4. Each `id` is unique in its array. Each `slug` is unique in its array. Each `files[].path` is unique in `files`.
@@ -153,7 +153,7 @@ Closed enums are listed in full. `instructions.files[].format` and `channel.type
 | Field | Required | Rule |
 | --- | --- | --- |
 | `$schema` | no | `https://botfile.wazoo.dev/v1/schema.json` |
-| `botfileVersion` | yes | String `"1.1"` on a new export. Quote it in YAML. |
+| `botfileVersion` | yes | String `"1.2"` on a new export. Quote it in YAML. |
 | `exportedAt` | no | RFC 3339 UTC. |
 | `source` | no | `platform` required when present. `exportMethod`: `api`, `cli`, `manual`, `snapshot`. Optional `version`, `instance`, public `url`. |
 | `profile` | yes | Identity. |
@@ -164,7 +164,7 @@ Closed enums are listed in full. `instructions.files[].format` and `channel.type
 | `connectors` | no | `type`, `transport`, `registryRef`. |
 | `files` | no | Knowledge files. |
 | `channels` | no | Messaging surfaces. |
-| `teammates` | no | Peer bots and optional `agentCard`. |
+| `teammates` | no | Peer bots, optional `agentCard`, and optional `identities`. |
 | `extensions` | no | Non-secret runtime metadata. |
 
 ### `profile`
@@ -174,7 +174,8 @@ Required: `id`, `name`.
 | Field | Rule |
 | --- | --- |
 | `title`, `description` | Verified role label and purpose. |
-| `handle` | No leading `@`. Pattern `^[A-Za-z0-9][A-Za-z0-9_-]*$`, at most 32 characters. |
+| `handle` | No leading `@`. Pattern `^[A-Za-z0-9][A-Za-z0-9._-]*(\[bot\])?$`, at most 64 characters. Keep a GitHub App `[bot]` suffix (`renovate[bot]`) and dots (`bot.example.com`). Do not add `@`, spaces, slashes, or other brackets. The same rule applies to `teammates[].handle` and `identities[].handle`. |
+| `identities` | Public accounts this bot uses on other platforms. Each item requires `platform` (a lowercase token such as `github`, `slack`, `discord`, `x`, `bluesky`, `matrix`, or `custom`) and `handle`, and may include a public profile `url`. No other keys, and no credentials. Omit accounts you cannot verify. |
 | `avatar` | Relative path or public URL. |
 | `owner` | `name` required. `kind`: `person`, `organization`, or `system`. Optional `id` and public `url`. No private contact details. |
 | `visibility` | `private`, `internal`, or `public`. Omission means `private`. |
@@ -259,9 +260,9 @@ Optional `address` (a public address such as `#engineering`, never a private pho
 
 ### `teammates`
 
-Required: `id`, `name`. Optional `handle`, `role`, `relationship`, `botfile`, and `agentCard`.
+Required: `id`, `name`. Optional `handle`, `role`, `relationship`, `botfile`, `agentCard`, and `identities`.
 
-`relationship` is `peer` (coordinates as an equal), `delegate` (takes work from this bot), or `supervisor` (assigns work to this bot). `agentCard` is the peer's public Agent Card URL, same rule as `profile.agentCard`. `botfile` is a path or URL of the peer's manifest. Exporting a peer's full state is a separate manifest.
+`relationship` is `peer` (coordinates as an equal), `delegate` (takes work from this bot), or `supervisor` (assigns work to this bot). `agentCard` is the peer's public Agent Card URL, same rule as `profile.agentCard`. `botfile` is a path or URL of the peer's manifest. `handle` follows the same rule as `profile.handle`, including a `[bot]` suffix. `identities` follows the same rule as `profile.identities`. Exporting a peer's full state is a separate manifest.
 
 ### `extensions`
 

@@ -2,7 +2,7 @@
   "name": "@wazootech/botfile",
   "version": "1.0.0",
   "private": true,
-  "description": "Botfile v1 manifest schema, specification, and examples. Document versions 1.0 and 1.1.",
+  "description": "Botfile v1 manifest schema, specification, and examples. Document versions 1.0, 1.1, and 1.2.",
   "license": "MIT",
   "type": "module",
   "repository": {

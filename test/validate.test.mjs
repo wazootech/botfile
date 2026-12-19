@@ -290,7 +290,7 @@ test("1.0 documents remain valid and 1.1 is opt-in", () => {
   assert.equal(validate(mixed), true, errorText(validate));
 
   assert.equal(
-    validate({ botfileVersion: "1.2", profile: { id: "bot.example.minimal", name: "Minimal" } }),
+    validate({ botfileVersion: "1.3", profile: { id: "bot.example.minimal", name: "Minimal" } }),
     false,
   );
   assert.equal(
@@ -652,4 +652,163 @@ test("the built landing page includes the README copy-paste prompt", () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+const profileHandle = (handle, botfileVersion = "1.2") => ({
+  botfileVersion,
+  profile: { id: "bot.example.minimal", name: "Minimal", handle },
+});
+
+const teammateHandle = (handle) => ({
+  botfileVersion: "1.2",
+  profile: { id: "bot.example.minimal", name: "Minimal" },
+  teammates: [{ id: "peer", name: "Peer", handle }],
+});
+
+test("handles accept GitHub App [bot] suffixes and dot-separated handles", () => {
+  const longHandle = "a".repeat(39);
+  const maxHandle = `${"a".repeat(59)}[bot]`;
+  assert.equal(maxHandle.length, 64);
+  for (const handle of [
+    "harbor",
+    "renovate[bot]",
+    "dependabot[bot]",
+    "github-actions[bot]",
+    "example-app[bot]",
+    "bot.example.com",
+    longHandle,
+    "a".repeat(64),
+    maxHandle,
+  ]) {
+    assert.equal(validate(profileHandle(handle)), true, `profile ${handle}
+${errorText(validate)}`);
+    assert.equal(validate(teammateHandle(handle)), true, `teammate ${handle}
+${errorText(validate)}`);
+  }
+  // Older document versions stay valid, and the wider handle is accepted on them too.
+  assert.equal(validate(profileHandle("renovate[bot]", "1.1")), true, errorText(validate));
+  assert.equal(validate(profileHandle("harbor", "1.0")), true, errorText(validate));
+  assert.equal(
+    validate({ botfileVersion: "1.2", profile: { id: "bot.example.minimal", name: "Minimal" } }),
+    true,
+    errorText(validate),
+  );
+});
+
+test("handles still reject @, whitespace, slashes, query strings, and other brackets", () => {
+  for (const handle of [
+    "@harbor",
+    "harbor bot",
+    "harbor\tbot",
+    "org/harbor",
+    "harbor?tab=1",
+    "harbor#top",
+    "foo[bar]",
+    "foo[bot]x",
+    "foo[[bot]]",
+    "[bot]",
+    "foo[BOT]",
+    ".harbor",
+    "-harbor",
+    "a".repeat(65),
+    `${"a".repeat(60)}[bot]`,
+  ]) {
+    assert.equal(validate(profileHandle(handle)), false, `profile accepted ${JSON.stringify(handle)}`);
+    assert.equal(validate(teammateHandle(handle)), false, `teammate accepted ${JSON.stringify(handle)}`);
+  }
+});
+
+test("profile and teammate identities accept platform accounts", () => {
+  const identities = [
+    { platform: "github", handle: "example-app[bot]", url: "https://github.com/apps/example-app" },
+    { platform: "bluesky", handle: "bot.example.com" },
+    { platform: "slack", handle: "harbor" },
+    { platform: "discord", handle: "harbor" },
+    { platform: "x", handle: "harbor_bot" },
+    { platform: "matrix", handle: "harbor" },
+    { platform: "custom", handle: "harbor" },
+  ];
+  const doc = {
+    botfileVersion: "1.2",
+    profile: { id: "bot.example.minimal", name: "Minimal", handle: "example-app[bot]", identities },
+    teammates: [{ id: "peer", name: "Peer", identities: identities.slice(0, 2) }],
+  };
+  assert.equal(validate(doc), true, errorText(validate));
+
+  const legacy = structuredClone(doc);
+  legacy.botfileVersion = "1.1";
+  assert.equal(validate(legacy), true, errorText(validate));
+
+  const yaml = YAML.parse(`botfileVersion: "1.2"
+profile:
+  id: bot.example.minimal
+  name: Minimal
+  identities:
+    - platform: github
+      handle: "renovate[bot]"
+`);
+  assert.equal(yaml.profile.identities[0].handle, "renovate[bot]");
+  assert.equal(validate(yaml), true, errorText(validate));
+});
+
+test("identities reject unknown keys, secret-bearing URLs, and invalid platforms or handles", () => {
+  const withIdentity = (identity, where = "profile") => {
+    const doc = {
+      botfileVersion: "1.2",
+      profile: { id: "bot.example.minimal", name: "Minimal" },
+    };
+    if (where === "profile") doc.profile.identities = [identity];
+    else doc.teammates = [{ id: "peer", name: "Peer", identities: [identity] }];
+    return doc;
+  };
+  const bad = [
+    { platform: "github" },
+    { handle: "harbor" },
+    { platform: "github", handle: "harbor", token: "placeholder" },
+    { platform: "github", handle: "harbor", apiKey: "placeholder" },
+    { platform: "github", handle: "harbor", url: "https://user:pass@example.com/harbor" },
+    { platform: "github", handle: "harbor", url: "https://example.com/harbor?token=placeholder" },
+    { platform: "github", handle: "harbor", url: "https://example.com/harbor?api_key=placeholder" },
+    { platform: "github", handle: "harbor", url: "ftp://example.com/harbor" },
+    { platform: "github", handle: "harbor", url: "example.com/harbor" },
+    { platform: "GitHub", handle: "harbor" },
+    { platform: "git hub", handle: "harbor" },
+    { platform: "", handle: "harbor" },
+    { platform: "github", handle: "@harbor" },
+    { platform: "github", handle: "harbor bot" },
+    { platform: "github", handle: "foo[bar]" },
+    { platform: "github", handle: "a".repeat(65) },
+  ];
+  for (const identity of bad) {
+    for (const where of ["profile", "teammate"]) {
+      assert.equal(
+        validate(withIdentity(identity, where)),
+        false,
+        `${where} accepted ${JSON.stringify(identity)}`,
+      );
+    }
+  }
+  assert.equal(validate(withIdentity({ platform: "github", handle: "renovate[bot]" })), true, errorText(validate));
+
+  const notArray = {
+    botfileVersion: "1.2",
+    profile: { id: "bot.example.minimal", name: "Minimal", identities: { platform: "github", handle: "harbor" } },
+  };
+  assert.equal(validate(notArray), false);
+});
+
+test("one shared handle definition backs profile, teammate, and identity handles", () => {
+  const schema = loadJson("v1/schema.json");
+  assert.equal(schema.$defs.handle.pattern, "^[A-Za-z0-9][A-Za-z0-9._-]*(\\[bot\\])?$");
+  assert.equal(schema.$defs.handle.maxLength, 64);
+  assert.equal(schema.$defs.profile.properties.handle.$ref, "#/$defs/handle");
+  assert.equal(schema.$defs.teammate.properties.handle.$ref, "#/$defs/handle");
+  assert.equal(schema.$defs.identity.properties.handle.$ref, "#/$defs/handle");
+  assert.equal(schema.$defs.identity.properties.url.$ref, "#/$defs/publicUrl");
+  assert.deepEqual(schema.$defs.botfileVersion.enum, ["1.0", "1.1", "1.2"]);
+
+  const skill = readText("skills/export-botfile/SKILL.md");
+  assert.ok(skill.includes("identities"));
+  assert.ok(skill.includes(schema.$defs.handle.pattern));
+  assert.ok(readText("SPEC.md").includes(schema.$defs.handle.pattern));
 });

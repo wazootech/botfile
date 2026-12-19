@@ -1,6 +1,6 @@
 # Botfile
 
-Botfile is a JSON and YAML manifest for one AI bot. It records the bot's profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates so that state can be reviewed, versioned, and synced into a knowledge base. Document version 1.1 can also point at `AGENTS.md`, `SKILL.md`, MCP servers, and A2A Agent Cards. Those files stay where they are. Version 1.0 documents stay valid.
+Botfile is a JSON and YAML manifest for one AI bot. It records the bot's profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates so that state can be reviewed, versioned, and synced into a knowledge base. Document version 1.1 can also point at `AGENTS.md`, `SKILL.md`, MCP servers, and A2A Agent Cards. Those files stay where they are. Document version 1.2 accepts GitHub App `[bot]` handles and dot-separated handles, and can list a bot's or a teammate's public accounts on other platforms in `identities`. Version 1.0 and 1.1 documents stay valid.
 
 Credentials stay in the runtime's secret store. A Botfile names connectors, scopes, and public endpoints, and it records a redaction where a secret was removed.
 
@@ -15,10 +15,10 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 ## Generate a Botfile from your Grok Bot
 
-Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. Those instructions are [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.2 manifest. Those instructions are [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
 
 ```text
-Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md.
+Export this bot as one Botfile 1.2 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md.
 Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
 ```
 
@@ -39,7 +39,7 @@ Pin v1 from JSON with `$schema`:
 
 `https://botfile.wazoo.dev/schema.json` is the latest-stable alias. While v1 is current, that URL serves this same document.
 
-In YAML, quote `botfileVersion` (an unquoted `1.0` or `1.1` is a number) and point the language server at the schema:
+In YAML, quote `botfileVersion` (an unquoted `1.0`, `1.1`, or `1.2` is a number) and point the language server at the schema:
 
 ```yaml
 # yaml-language-server: $schema=https://botfile.wazoo.dev/v1/schema.json
@@ -63,7 +63,7 @@ The same header works with the alias:
 ```text
 schema.json                     latest stable schema (alias of the current major)
 v1/schema.json                  pinned Botfile v1 schema
-skills/export-botfile/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.1
+skills/export-botfile/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.2
 examples/                       valid JSON and YAML manifests
 examples/invalid/               fixtures that must fail validation
 SPEC.md                         field reference and normative rules
