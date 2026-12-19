@@ -15,11 +15,32 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 ## Generate a Botfile from your Grok Bot
 
-Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.2 manifest. Those instructions are [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.2 manifest. Those instructions are [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
 
 ```text
-Export this bot as one Botfile 1.2 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md.
+Export this bot as one Botfile 1.2 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md.
 Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
+```
+
+## Import a Botfile into your Grok Bot
+
+Paste the prompt below into a Grok Bot, along with a Botfile 1.0, 1.1, or 1.2 manifest (inline, a local file, or a URL). It fetches the import instructions, validates the file, previews the diff, and asks before applying changes. Those instructions are [`skills/botfile-import/SKILL.md`](skills/botfile-import/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to import a Botfile.
+
+```text
+Import this Botfile into this bot by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-import/SKILL.md.
+Validate it, preview the diff against this bot, and ask before applying any change.
+```
+
+## Keep a Botfile in sync
+
+Paste the prompt below into your bot to set up a recurring routine that keeps an inventoried Botfile current. Replace the repository and path with where your manifest lives, and replace the weekly schedule with any cadence you prefer.
+
+```text
+Create a weekly routine for yourself (use a different schedule if I name one). On each run:
+1. Export your current state as one Botfile 1.2 manifest by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md, then validate it against https://botfile.wazoo.dev/v1/schema.json.
+2. Compare the export with the inventoried manifest at <owner>/<repo>:<path/to/botfile>, ignoring differences that are only in exportedAt.
+3. If there is real drift, propose the update as a pull request with a short summary of what changed. If nothing changed, do nothing and stay quiet.
+Never include secrets in the manifest or the pull request.
 ```
 
 ## Quick start
@@ -63,7 +84,8 @@ The same header works with the alias:
 ```text
 schema.json                     latest stable schema (alias of the current major)
 v1/schema.json                  pinned Botfile v1 schema
-skills/export-botfile/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.2
+skills/botfile-export/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.2
+skills/botfile-import/SKILL.md  portable Agent Skill that imports a Botfile into a live bot
 examples/                       valid JSON and YAML manifests
 examples/invalid/               fixtures that must fail validation
 SPEC.md                         field reference and normative rules
@@ -82,7 +104,7 @@ npm install
 npm test
 ```
 
-The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, serves both schema paths over HTTP the way a static host does, and checks that the Agent Skill cites the pinned schema. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
+The test compiles the schema, checks that `schema.json` matches `v1/schema.json`, accepts every valid example, rejects every invalid fixture, serves both schema paths over HTTP the way a static host does, and checks that the Agent Skills cite the pinned schema. [`.github/workflows/validate.yml`](.github/workflows/validate.yml) runs the same check on pull requests and on pushes to `main`.
 
 ## Secret hygiene
 

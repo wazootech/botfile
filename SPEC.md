@@ -29,7 +29,7 @@ The document is an operational snapshot for documentation and sync. A runtime th
 
 Version 1.1 can also point at instruction files such as `AGENTS.md`, skill files such as `SKILL.md`, MCP servers, and A2A Agent Cards. Those formats remain separate documents. See [section 9](#9-interoperability).
 
-The Agent Skill at [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) restates this specification for a bot that is reading its own configuration. This document remains the normative rule.
+The Agent Skill at [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md) restates this specification for a bot that is reading its own configuration. This document remains the normative rule.
 
 ## 2. Documents
 
@@ -472,4 +472,4 @@ npm install
 npm test
 ```
 
-The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. It checks that [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md) cites the pinned schema and names the fields and enum values a 1.1 export uses. Continuous integration runs the same command on pull requests and on pushes to `main`.
+The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. It checks that [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md) cites the pinned schema and names the fields and enum values a 1.2 export uses. It checks that [`skills/botfile-import/SKILL.md`](skills/botfile-import/SKILL.md) accepts `"1.0"`, `"1.1"`, and `"1.2"` and documents handles and `identities`. Continuous integration runs the same command on pull requests and on pushes to `main`.

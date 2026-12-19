@@ -518,12 +518,12 @@ function collectEnumValues(node, found = new Set()) {
   return found;
 }
 
-test("export Agent Skill matches the v1.1 schema", () => {
-  const skill = readText("skills/export-botfile/SKILL.md");
+test("export Agent Skill matches the v1 schema", () => {
+  const skill = readText("skills/botfile-export/SKILL.md");
   const readme = readText("README.md");
   const spec = readText("SPEC.md");
   const rawSchemaUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json";
-  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md";
+  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md";
 
   assert.equal(existsSync(path.join(root, "prompts/generate-botfile.md")), false);
   assert.equal(existsSync(path.join(root, "prompts")), false);
@@ -532,7 +532,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
   assert.ok(skill.includes(CANONICAL_ID), "pinned schema URL");
   assert.ok(skill.includes(rawSchemaUrl), "raw GitHub schema fallback");
   assert.ok(skill.includes("memory.redactions"));
-  assert.ok(skill.includes('"1.1"'));
+  assert.ok(skill.includes('"1.0"') && skill.includes('"1.1"') && skill.includes('"1.2"'));
   for (const field of [
     "$schema",
     "botfileVersion",
@@ -571,7 +571,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
   assert.ok(readme.includes(CANONICAL_ID));
   assert.ok(readme.includes("memory.redactions"));
   assert.equal(readme.includes("prompts/generate-botfile.md"), false);
-  assert.ok(readme.includes("](skills/export-botfile/SKILL.md)"));
+  assert.ok(readme.includes("](skills/botfile-export/SKILL.md)"));
   const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
   const paste = generate.match(/```text\n([\s\S]*?)```/);
   assert.ok(paste, "copy-paste prompt");
@@ -580,7 +580,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
   assert.ok(paste[1].includes("one per bot"));
   assert.ok(paste[1].trim().split("\n").length <= 3, "copy-paste prompt stays a couple of sentences");
   assert.equal(spec.includes("prompts/generate-botfile.md"), false);
-  assert.ok(spec.includes("](skills/export-botfile/SKILL.md)"));
+  assert.ok(spec.includes("](skills/botfile-export/SKILL.md)"));
 
   const layout = readme.slice(readme.indexOf("## Layout"));
   const block = layout.match(/```text\n([\s\S]*?)```/);
@@ -595,14 +595,14 @@ test("export Agent Skill matches the v1.1 schema", () => {
     });
   assert.deepEqual([...new Set(columns)], [columns[0]]);
   assert.equal(block[1].includes("prompts/generate-botfile.md"), false);
-  assert.match(block[1], /skills\/export-botfile\/SKILL\.md\s+portable Agent Skill/);
+  assert.match(block[1], /skills\/botfile-export\/SKILL\.md\s+portable Agent Skill/);
 
   assert.match(skill, /^---\n/);
   const frontmatter = skill.match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(frontmatter, "SKILL.md frontmatter");
   const meta = YAML.parse(frontmatter[1]);
-  assert.equal(meta.name, "export-botfile");
-  assert.equal(meta.name, path.basename(path.dirname(path.join(root, "skills/export-botfile/SKILL.md"))));
+  assert.equal(meta.name, "botfile-export");
+  assert.equal(meta.name, path.basename(path.dirname(path.join(root, "skills/botfile-export/SKILL.md"))));
   assert.match(meta.name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.ok(meta.name.length <= 64);
   assert.equal(typeof meta.description, "string");
@@ -616,11 +616,103 @@ test("export Agent Skill matches the v1.1 schema", () => {
     assert.equal(typeof value, "string", `${key} must be a string`);
   }
 
-  for (const rel of ["skills/export-botfile/SKILL.md", "README.md"]) {
+  for (const rel of ["skills/botfile-export/SKILL.md", "README.md"]) {
     const text = readText(rel);
     for (const marker of SECRET_MARKERS) {
       assert.equal(marker.test(text), false, `${rel} matched ${marker}`);
     }
+  }
+});
+
+test("import Agent Skill matches the v1 schema and the README prompt", () => {
+  const rel = "skills/botfile-import/SKILL.md";
+  const skill = readText(rel);
+  const readme = readText("README.md");
+  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-import/SKILL.md";
+
+  assert.ok(skill.includes(CANONICAL_ID), "pinned schema URL");
+  assert.ok(
+    skill.includes('"1.0"') && skill.includes('"1.1"') && skill.includes('"1.2"'),
+    "accepts 1.0, 1.1, and 1.2",
+  );
+  assert.ok(skill.includes("memory.redactions"));
+  for (const field of [
+    "profile",
+    "instructions",
+    "instructions.files",
+    "routines",
+    "skills",
+    "path",
+    "memory",
+    "connectors",
+    "files",
+    "channels",
+    "teammates",
+    "agentCard",
+    "identities",
+    "profile.identities",
+    "teammates[].identities",
+    "[bot]",
+  ]) {
+    assert.ok(skill.includes(field), field);
+  }
+  assert.match(skill, /Do not echo the value/);
+  assert.match(skill, /\bmerge\b/);
+  assert.match(skill, /\breplace\b/);
+
+  assert.match(skill, /^---\n/);
+  const frontmatter = skill.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(frontmatter, "SKILL.md frontmatter");
+  const meta = YAML.parse(frontmatter[1]);
+  assert.equal(meta.name, "botfile-import");
+  assert.equal(meta.name, path.basename(path.dirname(path.join(root, rel))));
+  assert.match(meta.name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.ok(meta.name.length <= 64);
+  assert.equal(typeof meta.description, "string");
+  assert.ok(meta.description.length >= 1 && meta.description.length <= 1024);
+  assert.match(meta.description, /Use when/);
+  assert.equal(typeof meta.compatibility, "string");
+  assert.ok(meta.compatibility.length <= 500);
+  assert.equal(meta.license, "MIT");
+  for (const [key, value] of Object.entries(meta.metadata)) {
+    assert.equal(typeof key, "string");
+    assert.equal(typeof value, "string", `${key} must be a string`);
+  }
+
+  const exportHeading = "## Generate a Botfile from your Grok Bot";
+  const importHeading = "## Import a Botfile into your Grok Bot";
+  const syncHeading = "## Keep a Botfile in sync";
+  const quick = "## Quick start";
+  assert.ok(readme.indexOf(exportHeading) < readme.indexOf(importHeading));
+  assert.ok(readme.indexOf(importHeading) < readme.indexOf(syncHeading));
+  assert.ok(readme.indexOf(syncHeading) < readme.indexOf(quick));
+  assert.ok(readme.includes("](skills/botfile-import/SKILL.md)"));
+
+  const section = readme.slice(readme.indexOf(importHeading), readme.indexOf(syncHeading));
+  const paste = section.match(/```text\n([\s\S]*?)```/);
+  assert.ok(paste, "copy-paste import prompt");
+  assert.equal(paste[1].includes(rawSkillUrl), true);
+  assert.match(paste[1], /validat/i);
+  assert.match(paste[1], /preview the diff/i);
+  assert.match(paste[1], /ask before applying/i);
+  const lines = paste[1].trim().split("\n");
+  assert.ok(lines.length <= 3, "copy-paste prompt stays a couple of sentences");
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((line) => line.endsWith(".")));
+
+  const generate = readme.slice(readme.indexOf(exportHeading), readme.indexOf(quick));
+  const first = generate.match(/```text\n([\s\S]*?)```/);
+  assert.ok(first, "export prompt stays first so the site build can extract it");
+  assert.ok(first[1].includes("skills/botfile-export/SKILL.md"));
+  assert.equal(first[1].includes("skills/botfile-import/SKILL.md"), false);
+
+  const layout = readme.slice(readme.indexOf("## Layout"));
+  const block = layout.match(/```text\n([\s\S]*?)```/);
+  assert.ok(block, "layout tree");
+  assert.match(block[1], /skills\/botfile-import\/SKILL\.md\s+portable Agent Skill/);
+
+  for (const marker of SECRET_MARKERS) {
+    assert.equal(marker.test(skill), false, `${rel} matched ${marker}`);
   }
 });
 
@@ -641,13 +733,13 @@ test("the built landing page includes the README copy-paste prompt", () => {
     assert.ok(block, "built site copy-paste prompt");
     assert.equal(block[1], escaped);
     assert.equal(html.includes("{{EXPORT_PROMPT}}"), false);
-    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md"));
+    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md"));
     assert.ok(html.indexOf('id="export"') < html.indexOf('id="start"'), "prompt is above the rest of the page");
     assert.match(html, /<button type="button" class="button primary" id="copy-prompt">Copy<\/button>/);
     assert.match(html, /copyButton\.textContent = "Copied"/);
     assert.match(
       html,
-      /href="https:\/\/github\.com\/wazootech\/botfile\/blob\/main\/skills\/export-botfile\/SKILL\.md"/,
+      /href="https:\/\/github\.com\/wazootech\/botfile\/blob\/main\/skills\/botfile-export\/SKILL\.md"/,
     );
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -807,8 +899,13 @@ test("one shared handle definition backs profile, teammate, and identity handles
   assert.equal(schema.$defs.identity.properties.url.$ref, "#/$defs/publicUrl");
   assert.deepEqual(schema.$defs.botfileVersion.enum, ["1.0", "1.1", "1.2"]);
 
-  const skill = readText("skills/export-botfile/SKILL.md");
-  assert.ok(skill.includes("identities"));
-  assert.ok(skill.includes(schema.$defs.handle.pattern));
+  const exportSkill = readText("skills/botfile-export/SKILL.md");
+  const importSkill = readText("skills/botfile-import/SKILL.md");
+  assert.equal(existsSync(path.join(root, "skills/export-botfile")), false);
+  assert.ok(exportSkill.includes("identities"));
+  assert.ok(exportSkill.includes(schema.$defs.handle.pattern));
+  assert.ok(importSkill.includes("profile.identities"));
+  assert.ok(importSkill.includes("teammates[].identities"));
+  assert.ok(importSkill.includes(schema.$defs.handle.pattern));
   assert.ok(readText("SPEC.md").includes(schema.$defs.handle.pattern));
 });

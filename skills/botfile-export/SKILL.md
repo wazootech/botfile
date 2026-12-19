@@ -1,5 +1,5 @@
 ---
-name: export-botfile
+name: botfile-export
 description: "Generate, refresh, and validate a secret-free Botfile 1.2 JSON or YAML manifest from a live bot. Use when the user asks to export a Botfile, snapshot a bot, refresh a manifest, or document profile, instructions, routines, skills, memory, connectors, files, channels, or teammates."
 license: MIT
 compatibility: "Optional network access to fetch https://botfile.wazoo.dev/v1/schema.json. Runs in Grok and in other agents that can read their own configuration."
@@ -12,10 +12,10 @@ metadata:
 
 Generate, refresh, or validate one secret-free Botfile per bot. This document is the procedure. It is not the bot's persona. Do not copy it into `instructions`, `skills`, `memory`, or `extensions`.
 
-Follow it whether you loaded the `export-botfile` directory as an Agent Skill or fetched this file from a URL.
+Follow it whether you loaded the `botfile-export` directory as an Agent Skill or fetched this file from a URL.
 
-- **Fetched from a URL.** The YAML block above this heading is Agent Skill metadata. `name` is `export-botfile`. That metadata describes this procedure. Leave it out of the manifest. Inspect the live bot and write the Botfile in the steps below.
-- **Installed as an Agent Skill.** Keep the directory named `export-botfile` so it matches `name`. Run this procedure when asked to export, refresh, or validate a Botfile.
+- **Fetched from a URL.** The YAML block above this heading is Agent Skill metadata. `name` is `botfile-export`. That metadata describes this procedure. Leave it out of the manifest. Inspect the live bot and write the Botfile in the steps below.
+- **Installed as an Agent Skill.** Keep the directory named `botfile-export` so it matches `name`. Run this procedure when asked to export, refresh, or validate a Botfile.
 
 On a Grok Bot, read your own configuration before you answer. On another platform, use the equivalent self-inspection. When a surface does not exist, omit that section and say so. Do not invent a Grok-only feature you cannot see. Do not ask for state you can already read.
 
