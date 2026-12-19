@@ -13,7 +13,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/validate.test.mjs"
+    "build:site": "node scripts/build-site.mjs",
+    "test": "node --test test/validate.test.mjs test/site.test.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

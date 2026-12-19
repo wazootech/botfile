@@ -1,0 +1,198 @@
+/* Follows https://github.com/wazootech/wazoo.dev/blob/main/DESIGN.md.
+   tokens.css is an unedited copy of that repo's design-system/tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark light;
+}
+
+body {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 var(--wz-space-6);
+  background: var(--wz-bg);
+  color: var(--wz-text);
+  font: 400 var(--wz-text-body) / var(--wz-leading-body) var(--wz-font-body);
+  letter-spacing: var(--wz-tracking-body);
+}
+
+h1,
+h2 {
+  margin: 0 0 var(--wz-space-4);
+  color: var(--wz-heading);
+  font-family: var(--wz-font-heading);
+  font-weight: 600;
+  letter-spacing: var(--wz-tracking-heading);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--wz-text-h1);
+}
+
+h2 {
+  font-size: var(--wz-text-h2);
+}
+
+p {
+  margin: 0 0 var(--wz-space-4);
+}
+
+a {
+  color: var(--wz-primary-text);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible,
+pre:focus-visible {
+  outline: 2px solid var(--wz-focus);
+  outline-offset: 2px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wz-space-4);
+  padding: var(--wz-space-6) 0;
+}
+
+nav {
+  display: flex;
+  gap: var(--wz-space-6);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wz-space-3);
+  color: var(--wz-heading);
+  font-family: var(--wz-font-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand img {
+  transition: transform var(--wz-duration-slow) var(--wz-ease-overshoot);
+}
+
+.brand:hover img {
+  transform: rotate(360deg);
+}
+
+section {
+  padding: var(--wz-space-8) 0;
+}
+
+.hero {
+  padding: var(--wz-space-16) 0 var(--wz-space-8);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wz-space-4);
+  margin-top: var(--wz-space-8);
+}
+
+.button {
+  padding: var(--wz-space-3) var(--wz-space-6);
+  border: var(--wz-border-width) solid var(--wz-text-muted);
+  border-radius: var(--wz-radius);
+  color: var(--wz-heading);
+  text-decoration: none;
+  transition:
+    background var(--wz-duration-fast) var(--wz-ease-standard),
+    border-color var(--wz-duration-fast) var(--wz-ease-standard);
+}
+
+.button:hover {
+  border-color: var(--wz-primary-text);
+}
+
+.button.primary {
+  border-color: var(--wz-primary-text);
+  background: var(--wz-primary);
+  color: var(--wz-void-hex);
+}
+
+.button.primary:hover {
+  background: var(--wz-primary-hover);
+}
+
+code {
+  font-family: var(--wz-font-body);
+}
+
+pre {
+  overflow-x: auto;
+  margin: 0 0 var(--wz-space-4);
+  padding: var(--wz-space-6);
+  border: var(--wz-border-width) solid var(--wz-line);
+  border-radius: var(--wz-radius);
+  background: var(--wz-surface);
+  font-size: var(--wz-text-caption);
+}
+
+.key {
+  color: var(--wz-heading);
+}
+
+.comment {
+  color: var(--wz-text-muted);
+}
+
+dl {
+  margin: 0 0 var(--wz-space-6);
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--wz-space-4);
+  padding: var(--wz-space-3) 0;
+  border-bottom: var(--wz-border-width) solid var(--wz-line);
+}
+
+dt {
+  color: var(--wz-heading);
+}
+
+dd {
+  margin: 0;
+}
+
+ul {
+  margin: 0;
+  padding-left: var(--wz-space-6);
+}
+
+li {
+  overflow-wrap: anywhere;
+}
+
+footer {
+  margin-top: var(--wz-space-8);
+  padding: var(--wz-space-6) 0;
+  border-top: var(--wz-border-width) solid var(--wz-line);
+  color: var(--wz-text-muted);
+  font-size: var(--wz-text-caption);
+}
+
+@media (max-width: 30rem) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
