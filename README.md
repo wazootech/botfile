@@ -15,10 +15,10 @@ The canonical schema is [JSON Schema draft 2020-12](https://json-schema.org/draf
 
 ## Generate a Botfile from your Grok Bot
 
-Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. Those instructions are [`skills/export-botfile/SKILL.md`](skills/export-botfile/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
+Paste the prompt below into a Grok Bot. It fetches the export instructions and returns one Botfile 1.1 manifest. Those instructions are [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md), a portable [Agent Skill](https://agentskills.io/specification). Install that directory once and ask the bot to export, refresh, or validate a Botfile.
 
 ```text
-Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md.
+Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md.
 Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
 ```
 
@@ -28,7 +28,7 @@ Paste the prompt below into your bot to set up a recurring routine that keeps an
 
 ```text
 Create a weekly routine for yourself (use a different schedule if I name one). On each run:
-1. Export your current state as one Botfile 1.1 manifest by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md, then validate it against https://botfile.wazoo.dev/v1/schema.json.
+1. Export your current state as one Botfile 1.1 manifest by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md, then validate it against https://botfile.wazoo.dev/v1/schema.json.
 2. Compare the export with the inventoried manifest at <owner>/<repo>:<path/to/botfile>, ignoring differences that are only in exportedAt.
 3. If there is real drift, propose the update as a pull request with a short summary of what changed. If nothing changed, do nothing and stay quiet.
 Never include secrets in the manifest or the pull request.
@@ -75,7 +75,7 @@ The same header works with the alias:
 ```text
 schema.json                     latest stable schema (alias of the current major)
 v1/schema.json                  pinned Botfile v1 schema
-skills/export-botfile/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.1
+skills/botfile-export/SKILL.md  portable Agent Skill that exports a live bot as Botfile 1.1
 examples/                       valid JSON and YAML manifests
 examples/invalid/               fixtures that must fail validation
 SPEC.md                         field reference and normative rules

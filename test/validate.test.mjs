@@ -519,11 +519,11 @@ function collectEnumValues(node, found = new Set()) {
 }
 
 test("export Agent Skill matches the v1.1 schema", () => {
-  const skill = readText("skills/export-botfile/SKILL.md");
+  const skill = readText("skills/botfile-export/SKILL.md");
   const readme = readText("README.md");
   const spec = readText("SPEC.md");
   const rawSchemaUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json";
-  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md";
+  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md";
 
   assert.equal(existsSync(path.join(root, "prompts/generate-botfile.md")), false);
   assert.equal(existsSync(path.join(root, "prompts")), false);
@@ -571,7 +571,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
   assert.ok(readme.includes(CANONICAL_ID));
   assert.ok(readme.includes("memory.redactions"));
   assert.equal(readme.includes("prompts/generate-botfile.md"), false);
-  assert.ok(readme.includes("](skills/export-botfile/SKILL.md)"));
+  assert.ok(readme.includes("](skills/botfile-export/SKILL.md)"));
   const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
   const paste = generate.match(/```text\n([\s\S]*?)```/);
   assert.ok(paste, "copy-paste prompt");
@@ -580,7 +580,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
   assert.ok(paste[1].includes("one per bot"));
   assert.ok(paste[1].trim().split("\n").length <= 3, "copy-paste prompt stays a couple of sentences");
   assert.equal(spec.includes("prompts/generate-botfile.md"), false);
-  assert.ok(spec.includes("](skills/export-botfile/SKILL.md)"));
+  assert.ok(spec.includes("](skills/botfile-export/SKILL.md)"));
 
   const layout = readme.slice(readme.indexOf("## Layout"));
   const block = layout.match(/```text\n([\s\S]*?)```/);
@@ -595,14 +595,14 @@ test("export Agent Skill matches the v1.1 schema", () => {
     });
   assert.deepEqual([...new Set(columns)], [columns[0]]);
   assert.equal(block[1].includes("prompts/generate-botfile.md"), false);
-  assert.match(block[1], /skills\/export-botfile\/SKILL\.md\s+portable Agent Skill/);
+  assert.match(block[1], /skills\/botfile-export\/SKILL\.md\s+portable Agent Skill/);
 
   assert.match(skill, /^---\n/);
   const frontmatter = skill.match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(frontmatter, "SKILL.md frontmatter");
   const meta = YAML.parse(frontmatter[1]);
-  assert.equal(meta.name, "export-botfile");
-  assert.equal(meta.name, path.basename(path.dirname(path.join(root, "skills/export-botfile/SKILL.md"))));
+  assert.equal(meta.name, "botfile-export");
+  assert.equal(meta.name, path.basename(path.dirname(path.join(root, "skills/botfile-export/SKILL.md"))));
   assert.match(meta.name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.ok(meta.name.length <= 64);
   assert.equal(typeof meta.description, "string");
@@ -616,7 +616,7 @@ test("export Agent Skill matches the v1.1 schema", () => {
     assert.equal(typeof value, "string", `${key} must be a string`);
   }
 
-  for (const rel of ["skills/export-botfile/SKILL.md", "README.md"]) {
+  for (const rel of ["skills/botfile-export/SKILL.md", "README.md"]) {
     const text = readText(rel);
     for (const marker of SECRET_MARKERS) {
       assert.equal(marker.test(text), false, `${rel} matched ${marker}`);
@@ -641,13 +641,13 @@ test("the built landing page includes the README copy-paste prompt", () => {
     assert.ok(block, "built site copy-paste prompt");
     assert.equal(block[1], escaped);
     assert.equal(html.includes("{{EXPORT_PROMPT}}"), false);
-    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md"));
+    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md"));
     assert.ok(html.indexOf('id="export"') < html.indexOf('id="start"'), "prompt is above the rest of the page");
     assert.match(html, /<button type="button" class="button primary" id="copy-prompt">Copy<\/button>/);
     assert.match(html, /copyButton\.textContent = "Copied"/);
     assert.match(
       html,
-      /href="https:\/\/github\.com\/wazootech\/botfile\/blob\/main\/skills\/export-botfile\/SKILL\.md"/,
+      /href="https:\/\/github\.com\/wazootech\/botfile\/blob\/main\/skills\/botfile-export\/SKILL\.md"/,
     );
   } finally {
     rmSync(out, { recursive: true, force: true });
