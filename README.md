@@ -22,6 +22,18 @@ Export this bot as one Botfile 1.1 manifest, one per bot, by fetching and follow
 Leave secrets out of the file, and record each removal in memory.redactions without quoting it.
 ```
 
+## Keep a Botfile in sync
+
+Paste the prompt below into your bot to set up a recurring routine that keeps an inventoried Botfile current. Replace the repository and path with where your manifest lives, and replace the weekly schedule with any cadence you prefer.
+
+```text
+Create a weekly routine for yourself (use a different schedule if I name one). On each run:
+1. Export your current state as one Botfile 1.1 manifest by fetching and following https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md, then validate it against https://botfile.wazoo.dev/v1/schema.json.
+2. Compare the export with the inventoried manifest at <owner>/<repo>:<path/to/botfile>, ignoring differences that are only in exportedAt.
+3. If there is real drift, propose the update as a pull request with a short summary of what changed. If nothing changed, do nothing and stay quiet.
+Never include secrets in the manifest or the pull request.
+```
+
 ## Quick start
 
 Pin v1 from JSON with `$schema`:
