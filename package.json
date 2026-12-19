@@ -1,0 +1,23 @@
+{
+  "name": "@wazootech/botfile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Botfile v1 manifest schema, specification, and examples.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wazootech/botfile.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/validate.test.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.6.1"
+  }
+}

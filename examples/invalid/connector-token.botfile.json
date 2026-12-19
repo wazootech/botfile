@@ -1,0 +1,17 @@
+{
+  "$schema": "https://botfile.wazoo.dev/v1/schema.json",
+  "botfileVersion": "1.0",
+  "profile": {
+    "id": "bot.example.leak",
+    "name": "Leak"
+  },
+  "connectors": [
+    {
+      "id": "conn.bad",
+      "name": "Example service",
+      "type": "service",
+      "status": "connected",
+      "token": "example-token-value"
+    }
+  ]
+}
