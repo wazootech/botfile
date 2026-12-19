@@ -41,6 +41,16 @@
           </p>
           <p id="copy-status" class="visually-hidden" role="status"></p>
         </div>
+        <div class="prompt">
+          <h2 id="import">Paste this to import a Botfile</h2>
+          <p>Include a Botfile 1.0 or 1.1 manifest. It fetches the import instructions, validates the file, previews the diff, and asks before applying changes.</p>
+          <pre tabindex="0" aria-labelledby="import"><code id="import-prompt">{{IMPORT_PROMPT}}</code></pre>
+          <p class="actions">
+            <button type="button" class="button primary" id="copy-import">Copy</button>
+            <a class="button" href="https://github.com/wazootech/botfile/blob/main/skills/botfile-import/SKILL.md">View the import skill</a>
+          </p>
+          <p id="import-status" class="visually-hidden" role="status"></p>
+        </div>
         <p class="actions">
           <a class="button primary" href="https://github.com/wazootech/botfile/blob/main/SPEC.md">Read the spec</a>
           <a class="button" href="/v1/schema.json">View the schema</a>
@@ -93,44 +103,49 @@
       <p>Made by <a href="https://wazoo.dev/">Wazoo</a>. <a href="https://github.com/wazootech/botfile/blob/main/LICENSE">MIT license</a>.</p>
     </footer>
     <script>
-      const copyButton = document.getElementById("copy-prompt");
-      const exportPrompt = document.getElementById("export-prompt");
-      const copyStatus = document.getElementById("copy-status");
-      let copyTimer;
+      bindCopy("copy-prompt", "export-prompt", "copy-status");
+      bindCopy("copy-import", "import-prompt", "import-status");
 
-      copyButton.addEventListener("click", async () => {
-        const text = exportPrompt.textContent.trim();
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(text);
-          } else {
-            const area = document.createElement("textarea");
-            area.value = text;
-            area.setAttribute("readonly", "");
-            area.style.position = "fixed";
-            area.style.left = "-9999px";
-            document.body.append(area);
-            area.select();
-            const ok = document.execCommand("copy");
-            area.remove();
-            if (!ok) throw new Error("copy failed");
+      function bindCopy(buttonId, promptId, statusId) {
+        const copyButton = document.getElementById(buttonId);
+        const prompt = document.getElementById(promptId);
+        const copyStatus = document.getElementById(statusId);
+        let copyTimer;
+
+        copyButton.addEventListener("click", async () => {
+          const text = prompt.textContent.trim();
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const area = document.createElement("textarea");
+              area.value = text;
+              area.setAttribute("readonly", "");
+              area.style.position = "fixed";
+              area.style.left = "-9999px";
+              document.body.append(area);
+              area.select();
+              const ok = document.execCommand("copy");
+              area.remove();
+              if (!ok) throw new Error("copy failed");
+            }
+          } catch {
+            copyButton.textContent = "Copy failed";
+            copyStatus.textContent = "Copy failed";
+            window.clearTimeout(copyTimer);
+            copyTimer = window.setTimeout(resetCopy, 2000);
+            return;
           }
-        } catch {
-          copyButton.textContent = "Copy failed";
-          copyStatus.textContent = "Copy failed";
+          copyButton.textContent = "Copied";
+          copyStatus.textContent = "Copied";
           window.clearTimeout(copyTimer);
           copyTimer = window.setTimeout(resetCopy, 2000);
-          return;
-        }
-        copyButton.textContent = "Copied";
-        copyStatus.textContent = "Copied";
-        window.clearTimeout(copyTimer);
-        copyTimer = window.setTimeout(resetCopy, 2000);
-      });
+        });
 
-      function resetCopy() {
-        copyButton.textContent = "Copy";
-        copyStatus.textContent = "";
+        function resetCopy() {
+          copyButton.textContent = "Copy";
+          copyStatus.textContent = "";
+        }
       }
     </script>
   </body>
