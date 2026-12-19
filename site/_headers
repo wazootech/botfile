@@ -1,0 +1,5 @@
+# Browser-based editors and validators fetch the schema from other origins.
+/schema.json
+  Access-Control-Allow-Origin: *
+/v1/schema.json
+  Access-Control-Allow-Origin: *

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Botfile: one file that describes your AI bot</title>
+    <meta name="description" content="Botfile is an open JSON and YAML format that records an AI bot's profile, instructions, routines, skills, memory, and connectors. It never holds credentials.">
+    <link rel="canonical" href="https://botfile.wazoo.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Botfile">
+    <meta property="og:description" content="One file that describes your AI bot.">
+    <meta property="og:url" content="https://botfile.wazoo.dev/">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Inter:wght@600&amp;display=swap">
+    <link rel="stylesheet" href="/tokens.css">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Botfile</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/wazootech/botfile/blob/main/SPEC.md">Spec</a>
+        <a href="https://github.com/wazootech/botfile">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>One file that describes your AI bot</h1>
+        <p>Botfile is an open JSON and YAML format. It records who a bot is, what it does, and what it knows, so you can review it, version it, and share it.</p>
+        <p class="actions">
+          <a class="button primary" href="https://github.com/wazootech/botfile/blob/main/SPEC.md">Read the spec</a>
+          <a class="button" href="/v1/schema.json">View the schema</a>
+        </p>
+      </section>
+
+      <section aria-labelledby="start">
+        <h2 id="start">Start small</h2>
+        <p>A valid Botfile needs a version and a profile. The first line gives your editor completion and validation.</p>
+        <pre tabindex="0" aria-label="Minimal Botfile in YAML"><code id="example"><span class="comment"># yaml-language-server: $schema=https://botfile.wazoo.dev/v1/schema.json</span>
+<span class="key">$schema</span>: "https://botfile.wazoo.dev/v1/schema.json"
+<span class="key">botfileVersion</span>: "1.0"
+<span class="key">profile</span>:
+  <span class="key">id</span>: bot.example.minimal
+  <span class="key">name</span>: Minimal</code></pre>
+        <p><a href="https://github.com/wazootech/botfile/blob/main/examples/assistant.botfile.yaml">See a full example</a></p>
+      </section>
+
+      <section aria-labelledby="records">
+        <h2 id="records">What it records</h2>
+        <dl>
+          <div><dt>profile</dt><dd>Who the bot is</dd></div>
+          <div><dt>instructions</dt><dd>How it should behave</dd></div>
+          <div><dt>routines</dt><dd>What it runs on a schedule or event</dd></div>
+          <div><dt>skills</dt><dd>Which skills it can apply</dd></div>
+          <div><dt>memory</dt><dd>What it remembers</dd></div>
+          <div><dt>connectors</dt><dd>Which services it connects to</dd></div>
+          <div><dt>files</dt><dd>Which knowledge files it has</dd></div>
+          <div><dt>channels</dt><dd>Where it sends and receives messages</dd></div>
+          <div><dt>teammates</dt><dd>Which other bots it works with</dd></div>
+        </dl>
+        <p>It can also point to your <code>AGENTS.md</code>, <code>SKILL.md</code>, MCP servers, and A2A Agent Cards.</p>
+      </section>
+
+      <section aria-labelledby="secrets">
+        <h2 id="secrets">Keep secrets out</h2>
+        <p>Credentials stay in your bot's own secret store. A Botfile names connectors and scopes, and notes where a secret was removed.</p>
+      </section>
+
+      <section aria-labelledby="schema">
+        <h2 id="schema">Schema</h2>
+        <ul>
+          <li>Pinned to v1: <a href="/v1/schema.json">botfile.wazoo.dev/v1/schema.json</a></li>
+          <li>Latest stable: <a href="/schema.json">botfile.wazoo.dev/schema.json</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>Made by <a href="https://wazoo.dev/">Wazoo</a>. <a href="https://github.com/wazootech/botfile/blob/main/LICENSE">MIT license</a>.</p>
+    </footer>
+  </body>
+</html>

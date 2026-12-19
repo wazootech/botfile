@@ -58,9 +58,12 @@ examples/              valid JSON and YAML manifests
 examples/invalid/      fixtures that must fail validation
 SPEC.md                field reference and normative rules
 test/validate.test.mjs schema and example checks
+test/site.test.mjs     website checks
+site/                  landing page for botfile.wazoo.dev
+scripts/build-site.mjs builds the website into _site/
 ```
 
-Serve the repository root as the site root. `https://botfile.wazoo.dev/schema.json` maps to `/schema.json`, and `https://botfile.wazoo.dev/v1/schema.json` maps to `/v1/schema.json`.
+`npm run build:site` writes the landing page and both schema paths to `_site/`. Cloudflare Workers Builds deploys it to <https://botfile.wazoo.dev> on every push to `main`, using [`wrangler.jsonc`](wrangler.jsonc).
 
 ## Validate
 
