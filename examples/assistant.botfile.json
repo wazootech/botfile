@@ -1,6 +1,6 @@
 {
   "$schema": "https://botfile.wazoo.dev/v1/schema.json",
-  "botfileVersion": "1.0",
+  "botfileVersion": "1.1",
   "exportedAt": "2026-11-18T15:04:05Z",
   "source": {
     "platform": "lumen-runtime",
@@ -29,7 +29,8 @@
         "href": "https://example.com/bots/harbor",
         "title": "Bot home"
       }
-    ]
+    ],
+    "agentCard": "https://harbor.example.com/.well-known/agent-card.json"
   },
   "instructions": {
     "summary": "You are Harbor, an engineering assistant for Lumen Workshop. You help the team plan work, review changes, and write clear status updates.",
@@ -54,8 +55,15 @@
     ],
     "files": [
       {
+        "path": "AGENTS.md",
+        "description": "Repository instructions shared with coding agents.",
+        "format": "agents-md",
+        "sha256": "e27d0ba768cbaa5de1f01f2015604ba5f754079ee35ba8555ee2bbae1858b12b"
+      },
+      {
         "path": "instructions/review-bar.md",
-        "description": "What a review from Harbor should cover."
+        "description": "What a review from Harbor should cover.",
+        "format": "markdown"
       }
     ]
   },
@@ -142,6 +150,8 @@
       "description": "Review a diff for correctness, risk, and missing tests.",
       "source": "user",
       "path": "skills/code-review/SKILL.md",
+      "sha256": "3c25a9b6018b1898948e0676d4d2ce1a5ab66719f8764e285d69e6cedbfb41dd",
+      "version": "1.2.0",
       "summary": "Read the diff, name the risk, and suggest the smallest fix."
     },
     {
@@ -159,6 +169,7 @@
       "description": "Outline a blameless timeline from public status notes.",
       "source": "external",
       "path": "https://example.com/skills/incident-notes/SKILL.md",
+      "version": "2026.3.0",
       "summary": "Use only information already marked public."
     }
   ],
@@ -230,8 +241,11 @@
       "name": "Studio docs",
       "type": "mcp",
       "status": "connected",
+      "transport": "streamable-http",
+      "registryRef": "io.example.lumen/studio-docs",
       "scopes": ["docs:read"],
-      "customInstructions": "Read documentation. Leave page creation and deletion to a human."
+      "customInstructions": "Read documentation. Leave page creation and deletion to a human.",
+      "url": "https://mcp.example.com/lumen/docs"
     },
     {
       "id": "conn.issues",
@@ -286,7 +300,8 @@
       "handle": "quill",
       "role": "Drafts reader-facing notes from Harbor's digests.",
       "relationship": "peer",
-      "botfile": "https://example.com/bots/quill.botfile.json"
+      "botfile": "https://example.com/bots/quill.botfile.json",
+      "agentCard": "https://quill.example.com/.well-known/agent-card.json"
     }
   ],
   "extensions": {

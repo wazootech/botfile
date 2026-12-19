@@ -250,6 +250,199 @@ test("unquoted YAML 1.0 is a number and does not satisfy botfileVersion", () => 
   assert.match(errorText(validate), /botfileVersion/);
 });
 
+test("unquoted YAML 1.1 is a number and does not satisfy botfileVersion", () => {
+  const doc = YAML.parse('botfileVersion: 1.1\nprofile:\n  id: bot.example.minimal\n  name: Minimal\n');
+  assert.equal(typeof doc.botfileVersion, "number");
+  assert.equal(validate(doc), false);
+  assert.match(errorText(validate), /botfileVersion/);
+});
+
+test("1.0 documents remain valid and 1.1 is opt-in", () => {
+  for (const rel of ["examples/minimal.botfile.json", "examples/minimal.botfile.yaml"]) {
+    const data = loadManifest(path.join(root, rel));
+    assert.equal(data.botfileVersion, "1.0");
+    assert.equal(data.profile.agentCard, undefined);
+    assert.equal(validate(data), true, `${rel}\n${errorText(validate)}`);
+  }
+
+  const assistant = loadJson("examples/assistant.botfile.json");
+  assert.equal(assistant.botfileVersion, "1.1");
+  const legacy = structuredClone(assistant);
+  legacy.botfileVersion = "1.0";
+  delete legacy.profile.agentCard;
+  for (const file of legacy.instructions.files) delete file.format;
+  for (const skill of legacy.skills) {
+    delete skill.sha256;
+    delete skill.version;
+  }
+  for (const connector of legacy.connectors) {
+    delete connector.transport;
+    delete connector.registryRef;
+  }
+  for (const teammate of legacy.teammates) delete teammate.agentCard;
+  assert.equal(validate(legacy), true, errorText(validate));
+
+  // The new fields are optional on the v1 schema. Producers that set them use "1.1".
+  const mixed = structuredClone(legacy);
+  mixed.profile.agentCard = "https://example.com/.well-known/agent-card.json";
+  assert.equal(validate(mixed), true, errorText(validate));
+
+  assert.equal(
+    validate({ botfileVersion: "1.2", profile: { id: "bot.example.minimal", name: "Minimal" } }),
+    false,
+  );
+  assert.equal(
+    validate({ botfileVersion: "1.1", profile: { id: "bot.example.minimal", name: "Minimal" } }),
+    true,
+    errorText(validate),
+  );
+});
+
+test("assistant examples showcase the 1.1 interoperability fields", () => {
+  const assistant = loadJson("examples/assistant.botfile.json");
+  assert.equal(assistant.profile.agentCard, "https://harbor.example.com/.well-known/agent-card.json");
+  assert.deepEqual(
+    assistant.instructions.files.map((file) => file.format),
+    ["agents-md", "markdown"],
+  );
+  assert.match(assistant.instructions.files[0].sha256, /^[a-f0-9]{64}$/);
+  const review = assistant.skills.find((skill) => skill.id === "skill.code-review");
+  assert.equal(review.path, "skills/code-review/SKILL.md");
+  assert.equal(review.version, "1.2.0");
+  assert.match(review.sha256, /^[a-f0-9]{64}$/);
+  const docs = assistant.connectors.find((connector) => connector.id === "conn.docs");
+  assert.equal(docs.type, "mcp");
+  assert.equal(docs.transport, "streamable-http");
+  assert.equal(docs.registryRef, "io.example.lumen/studio-docs");
+  assert.equal(assistant.teammates[0].agentCard, "https://quill.example.com/.well-known/agent-card.json");
+});
+
+test("1.1 interoperability fields accept documented values and reject secrets", () => {
+  const sha = "3c25a9b6018b1898948e0676d4d2ce1a5ab66719f8764e285d69e6cedbfb41dd";
+  const base = {
+    botfileVersion: "1.1",
+    profile: {
+      id: "bot.example.interop",
+      name: "Interop",
+      agentCard: "https://example.com/.well-known/agent-card.json",
+    },
+    instructions: {
+      files: [
+        {
+          path: "AGENTS.md",
+          description: "Shared agent instructions.",
+          format: "agents-md",
+          sha256: "e27d0ba768cbaa5de1f01f2015604ba5f754079ee35ba8555ee2bbae1858b12b",
+        },
+      ],
+    },
+    skills: [
+      {
+        id: "skill.review",
+        name: "Review",
+        path: "skills/review/SKILL.md",
+        version: "1.2.0",
+        sha256: sha,
+      },
+    ],
+    connectors: [
+      {
+        id: "conn.docs",
+        name: "Docs",
+        type: "mcp",
+        transport: "streamable-http",
+        registryRef: "io.modelcontextprotocol/github",
+        url: "https://mcp.example.com/github",
+      },
+    ],
+    teammates: [
+      {
+        id: "bot.example.peer",
+        name: "Peer",
+        agentCard: "https://peer.example.com/.well-known/agent-card.json",
+      },
+    ],
+  };
+  assert.equal(validate(base), true, errorText(validate));
+
+  for (const format of ["agents-md", "claude-md", "markdown", "text", "custom", "cursor-rules"]) {
+    const doc = structuredClone(base);
+    doc.instructions.files[0].format = format;
+    assert.equal(validate(doc), true, `${format}\n${errorText(validate)}`);
+  }
+  for (const format of ["AGENTS.md", "Markdown", "agents.md", "agents md", ""]) {
+    const doc = structuredClone(base);
+    doc.instructions.files[0].format = format;
+    assert.equal(validate(doc), false, format);
+  }
+
+  for (const transport of ["streamable-http", "http", "sse", "stdio", "custom"]) {
+    const doc = structuredClone(base);
+    doc.connectors[0].transport = transport;
+    assert.equal(validate(doc), true, `${transport}\n${errorText(validate)}`);
+  }
+  for (const transport of ["websocket", "STREAMABLE-HTTP", ""]) {
+    const doc = structuredClone(base);
+    doc.connectors[0].transport = transport;
+    assert.equal(validate(doc), false, transport);
+  }
+
+  for (const registryRef of [
+    "io.modelcontextprotocol/github",
+    "@modelcontextprotocol/server-filesystem",
+    "server-filesystem",
+    "https://registry.example.com/servers/io.example.lumen/studio-docs",
+  ]) {
+    const doc = structuredClone(base);
+    doc.connectors[0].registryRef = registryRef;
+    assert.equal(validate(doc), true, `${registryRef}\n${errorText(validate)}`);
+  }
+  for (const registryRef of [
+    "TOKEN=value",
+    "${GITHUB_TOKEN}",
+    "env:GITHUB_TOKEN",
+    "https://user:pass@registry.example.com/servers/demo",
+    "https://registry.example.com/servers/demo?token=abc",
+    "https://registry.example.com/servers/demo?api_key=abc",
+    "https://registry.example.com/servers/demo?secret=abc",
+    "io.example/demo?secret=abc",
+    "",
+  ]) {
+    const doc = structuredClone(base);
+    doc.connectors[0].registryRef = registryRef;
+    assert.equal(validate(doc), false, registryRef);
+  }
+
+  for (const badSha of [
+    "nope",
+    "3c25a9b6",
+    "3C25A9B6018B1898948E0676D4D2CE1A5AB66719F8764E285D69E6CEDBFB41DD",
+    `${sha}ff`,
+  ]) {
+    const doc = structuredClone(base);
+    doc.skills[0].sha256 = badSha;
+    assert.equal(validate(doc), false, badSha);
+  }
+
+  for (const url of [
+    "https://user:pass@example.com/.well-known/agent-card.json",
+    "https://example.com/.well-known/agent-card.json?token=abc",
+    "https://example.com/.well-known/agent-card.json?api_key=abc",
+    "https://example.com/.well-known/agent-card.json?apiKey=abc",
+    "https://example.com/.well-known/agent-card.json?access_token=abc",
+    "https://example.com/.well-known/agent-card.json?password=abc",
+    "https://example.com/.well-known/agent-card.json?secret=abc",
+    "ftp://example.com/.well-known/agent-card.json",
+  ]) {
+    for (const target of ["profile", "teammate"]) {
+      const doc = structuredClone(base);
+      if (target === "profile") doc.profile.agentCard = url;
+      else doc.teammates[0].agentCard = url;
+      assert.equal(validate(doc), false, `${target} ${url}`);
+    }
+  }
+});
+
 test("schema files validate when served as static documents", async () => {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");

@@ -1,9 +1,11 @@
 # Botfile Specification
 
 Status: stable  
-Version: 1.0  
+Version: 1.1  
 Schema: [JSON Schema draft 2020-12](https://json-schema.org/draft/2020-12/schema)  
 Canonical id: `https://botfile.wazoo.dev/v1/schema.json`
+
+Document versions `"1.0"` and `"1.1"` are both valid. `"1.1"` adds optional fields. It does not invalidate `"1.0"`.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -24,6 +26,8 @@ A Botfile covers:
 - which other bots it works with (`teammates`)
 
 The document is an operational snapshot for documentation and sync. A runtime that wants extra fields puts them in `extensions`.
+
+Version 1.1 can also point at instruction files such as `AGENTS.md`, skill files such as `SKILL.md`, MCP servers, and A2A Agent Cards. Those formats remain separate documents. See [section 9](#9-interoperability).
 
 ## 2. Documents
 
@@ -58,7 +62,7 @@ profile:
   name: Minimal
 ```
 
-`botfileVersion` MUST be the string `"1.0"`. In YAML, quote it. An unquoted `1.0` is a number and does not validate.
+`botfileVersion` MUST be the string `"1.0"` or `"1.1"`. In YAML, quote it. An unquoted `1.0` or `1.1` is a number and does not validate.
 
 Quote YAML cron expressions. A bare `*` starts an alias. Quote any address that starts with `#`, such as `"#engineering"`.
 
@@ -84,11 +88,13 @@ Conforming validators MUST treat `format` as an assertion for `date-time`, `dura
 
 | Change | What happens |
 | --- | --- |
-| Wording, descriptions, and examples that do not change validation | Edit in place. `botfileVersion` stays `"1.0"`. |
+| Wording, descriptions, and examples that do not change validation | Edit in place. Leave the `botfileVersion` enum unchanged. |
 | New optional fields or new enum values that old documents still pass | Edit `v1/schema.json` in place. Add the new minor to the `botfileVersion` enum. Old `"1.0"` documents remain valid. Copy the file to `schema.json`. |
 | Removed fields, type changes, new required fields, or renamed values | Publish `v2/schema.json` with `$id` `https://botfile.wazoo.dev/v2/schema.json`. Point `schema.json` at that major only after v2 is declared stable. |
 
 Unknown properties outside `extensions` fail validation. That is intentional: a typo should not disappear into a free-form bag. Runtime-specific data goes in `extensions`.
+
+`botfileVersion` `"1.1"` is the minor in the second row. It adds the optional fields in [section 9](#9-interoperability). `"1.0"` stays in the enum, and a document that omits the new fields still validates. The schema accepts the new fields on either version. A producer that sets any of them SHOULD use `"1.1"`, so a reader can see which revision the document was written against.
 
 ## 4. Secret hygiene
 
@@ -99,7 +105,7 @@ A conforming document MUST NOT contain:
 - connection strings or URLs that embed those values (userinfo such as `https://user:pass@host`, or query parameters such as `token`, `api_key`, `password`, or `secret`)
 - the removed secret, quoted inside a redaction reason or any other free-text field
 
-The schema enforces the structural half of this rule. Objects list their fields and reject anything else, so `token`, `apiKey`, and `password` cannot appear on a profile, routine, skill, connector, or other typed object. `extensions` rejects property names that denote a credential, including nested objects. Public URL fields reject userinfo and those query names. Model settings such as `maxOutputTokens` and `max_tokens` remain valid extension keys.
+The schema enforces the structural half of this rule. Objects list their fields and reject anything else, so `token`, `apiKey`, and `password` cannot appear on a profile, routine, skill, connector, or other typed object. `extensions` rejects property names that denote a credential, including nested objects. Public URL fields reject userinfo and those query names. That includes `profile.agentCard`, `teammates[].agentCard`, connector `url`, and an `https` `registryRef`. `connectors[].registryRef` is a registry name, a package name, or that kind of URL. It is not an env assignment (`TOKEN=...`, `${TOKEN}`) and not a token. Model settings such as `maxOutputTokens` and `max_tokens` remain valid extension keys.
 
 The schema does not read prose. A secret pasted into `prompt`, `content`, `summary`, or `customInstructions` is still non-conforming. Exporters MUST remove it and SHOULD append a `memory.redactions` record that names the reason and the cleared fields.
 
@@ -107,7 +113,7 @@ Scopes are permission names (`docs:read`), not credentials. Connector status is 
 
 ## 5. Conformance
 
-A document conforms to Botfile 1.0 when all of the following hold:
+A document conforms to Botfile v1 when all of the following hold:
 
 1. It decodes to one JSON object through JSON or YAML 1.2.
 2. The object validates against `v1/schema.json`.
@@ -135,7 +141,7 @@ Required fields are required by the schema. Conditional requirements are noted i
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
 | `$schema` | no | string | Schema URI. Pin the v1 URL, or use the alias for the latest stable major. |
-| `botfileVersion` | yes | `"1.0"` | Document version. Quote it in YAML. |
+| `botfileVersion` | yes | `"1.0"` \| `"1.1"` | Document version. Quote it in YAML. `"1.1"` adds the optional fields in [section 9](#9-interoperability). `"1.0"` documents remain valid. |
 | `exportedAt` | no | date-time | RFC 3339 export time. Producers that serialize a live bot SHOULD set it. |
 | `source` | no | object | Runtime that produced the document. |
 | `profile` | yes | object | Identity of the bot. |
@@ -177,6 +183,7 @@ Required: `id`, `name`.
 | `visibility` | `private` \| `internal` \| `public` | Who may read this manifest. |
 | `tags` | tag[] | Lowercase facets, unique. |
 | `links` | object[] | `href` is required. `rel` is a token such as `homepage`, `repository`, or `docs`. |
+| `agentCard` | public URL | This bot's [A2A](https://a2a-protocol.org/) Agent Card, conventionally `https://host/.well-known/agent-card.json`. No userinfo and no credential query parameters. |
 
 Identifiers match `^[A-Za-z0-9][A-Za-z0-9._:-]*$` and are at most 128 characters. Tags match `^[a-z0-9][a-z0-9:+._-]*$`.
 
@@ -192,7 +199,7 @@ Every field is optional. A useful export includes `summary`.
 | `preferences` | string[] | Standing preferences. |
 | `tone` | string or object | A short tone string, or `{ style, voice, formality, notes }`. `formality` is `casual`, `professional`, or `formal`. |
 | `style` | string[] | Concrete style rules. |
-| `files` | object[] | External instruction files. `path` is required. `description` and `sha256` are optional. |
+| `files` | object[] | External instruction files. `path` is required. `description`, `format`, and `sha256` are optional. `format` is an open lowercase token. Common values: `agents-md`, `claude-md`, `markdown`, `text`, `custom`. |
 
 ### 6.5 `routines`
 
@@ -234,7 +241,9 @@ Required on each skill: `name`, plus at least one of `id` or `slug`, plus at lea
 | `name` | string | Display name. |
 | `description` | string | When to use the skill. |
 | `source` | `user` \| `managed` \| `plugin` \| `external` | `user` was written for this bot. `managed` comes from the runtime. `plugin` is installed with a connector. `external` is fetched from `path`. |
-| `path` | reference | Workspace-relative path or URL of the skill document. |
+| `path` | reference | Workspace-relative path or URL of the skill document. For an Agent Skill this SHOULD be the `SKILL.md` file. |
+| `sha256` | string | Lowercase hexadecimal SHA-256 of the skill file bytes. Same digest as `instructions.files[]` and `files[]`. |
+| `version` | string | Version label for the skill document, such as a `SKILL.md` revision or a package version. |
 | `content` | string | Inline body. Prefer `path` for long documents. |
 | `summary` | string | Short form used when the body lives elsewhere. |
 
@@ -274,6 +283,8 @@ Required: `id`, `name`, `type`.
 | `id` | identifier | Unique within `connectors`. |
 | `name` | string | Product or connection name, such as `Studio docs`. |
 | `type` | `mcp` \| `plugin` \| `service` \| `http` \| `custom` | Kind of connection. The product name belongs in `name`. |
+| `transport` | `streamable-http` \| `http` \| `sse` \| `stdio` \| `custom` | How the runtime reaches the connector. Meaningful for `type` `mcp`. `streamable-http` is the current remote MCP transport. `sse` is the legacy HTTP+SSE transport. `stdio` is a local process. |
+| `registryRef` | string | Non-secret MCP Registry server name (`io.modelcontextprotocol/github`), package name (`@modelcontextprotocol/server-filesystem`), or public `https` URL of a registry entry. No tokens, env assignments, userinfo, or credential query parameters. |
 | `status` | `connected` \| `disconnected` \| `pending` \| `error` \| `unknown` | Last known status. |
 | `scopes` | string[] | Permission names, such as `docs:read`. Unique. |
 | `customInstructions` | string | Standing instructions for this connector. |
@@ -322,6 +333,7 @@ Required: `id`, `name`.
 | `role` | string | What the peer does in relation to this bot. |
 | `relationship` | `peer` \| `delegate` \| `supervisor` | `peer` coordinates as an equal. `delegate` takes work from this bot. `supervisor` assigns work to this bot. |
 | `botfile` | reference | Path or URL of the peer's Botfile. |
+| `agentCard` | public URL | The peer's A2A Agent Card, conventionally `https://host/.well-known/agent-card.json`. Same public-URL rule as `profile.agentCard`. |
 
 ### 6.12 `extensions`
 
@@ -333,29 +345,87 @@ Consumers MUST ignore extension keys they do not understand. Producers MUST keep
 
 A reference is a workspace-relative path (`skills/code-review/SKILL.md`) or an absolute URL. A public URL is an absolute `http` or `https` URL.
 
-Both forms MUST omit userinfo (`user:pass@host`) and MUST omit query parameters named `token`, `api_key`, `apiKey`, `access_token`, `password`, or `secret`, in any letter case.
+Both forms MUST omit userinfo (`user:pass@host`) and MUST omit query parameters named `token`, `api_key`, `apiKey`, `access_token`, `password`, or `secret`, in any letter case. `profile.agentCard` and `teammates[].agentCard` are public URLs. An `https` `registryRef` is a public URL. A non-URL `registryRef` uses the same prohibition on userinfo, credential query parameters, and env assignments.
 
 ## 7. Extensibility
 
 v1 has one extension point: `extensions`. A new shared field is a minor revision of the v1 schema ([section 3](#3-versioning)). A breaking change is a new major with its own directory (`v2/schema.json`).
 
-`channel.type` is an open lowercase token so a new messaging platform does not require a schema change. Closed enums (`memory.type`, `skill.source`, `lifetime`, `connector.type`, and the status values) change only with a schema revision.
+`channel.type` and `instructions.files[].format` are open lowercase tokens, so a new messaging platform or instruction-file convention does not require a schema change. Closed enums (`memory.type`, `skill.source`, `lifetime`, `connector.type`, `connector.transport`, and the status values) change only with a schema revision. `format` stays open because instruction-file conventions keep appearing. `transport` stays closed: MCP's standard transports, plus `http` and `custom`. A new transport is a schema revision.
 
 ## 8. Examples
 
 | File | What it shows |
 | --- | --- |
-| [`examples/minimal.botfile.json`](examples/minimal.botfile.json) | Required fields only, in JSON. |
-| [`examples/minimal.botfile.yaml`](examples/minimal.botfile.yaml) | The same document in YAML, with a language-server header. |
-| [`examples/assistant.botfile.json`](examples/assistant.botfile.json) | A fictional engineering assistant: profile, instructions, routines, skills, memories, connectors, files, a channel, and a teammate. |
-| [`examples/assistant.botfile.yaml`](examples/assistant.botfile.yaml) | The same assistant in YAML. |
+| [`examples/minimal.botfile.json`](examples/minimal.botfile.json) | Required fields only, document version `"1.0"`, in JSON. |
+| [`examples/minimal.botfile.yaml`](examples/minimal.botfile.yaml) | The same `"1.0"` document in YAML, with a language-server header. |
+| [`examples/assistant.botfile.json`](examples/assistant.botfile.json) | A fictional engineering assistant on `"1.1"`: profile, instructions, routines, skills, memories, connectors, files, a channel, a teammate, and the interoperability fields. |
+| [`examples/assistant.botfile.yaml`](examples/assistant.botfile.yaml) | The same `"1.1"` assistant in YAML. |
 | [`examples/invalid/`](examples/invalid/) | Documents that must fail: a missing profile, a connector `token` field, and a bounded routine with no `expiresAt`. |
 
 The assistant describes Harbor at the fictional Lumen Workshop. Names, handles, and hosts are examples. The file contains no personal data and no credentials. The redaction entry describes a removed credential and does not include it.
 
-## 9. Prior art
+## 9. Interoperability
 
-Botfile sits next to several 2026 formats. Each one solves a different job.
+Botfile records one bot. It does not replace the instruction files, skill documents, tool protocols, or discovery cards that agents already share. Those formats stay the source of the behavior they define. A Botfile points at them, labels them, and keeps the surrounding state (routines, memory, channels, teammates) in the same secret-free document.
+
+Every field in this section is optional. A `"1.0"` document that omits them remains valid. A producer that sets any of them SHOULD set `botfileVersion` to `"1.1"`.
+
+### 9.1 `AGENTS.md` and other instruction files
+
+[`AGENTS.md`](https://agents.md) is a Markdown file of repository instructions for coding agents. `CLAUDE.md` is the Claude Code instruction file. Other projects use their own names. Botfile does not copy those files into the manifest.
+
+`instructions.files[]` references the file. `path` is the location (`AGENTS.md`). `format` tells an exporter which convention it follows. `description` says what the file is for. `sha256` is the lowercase SHA-256 of the file bytes, so a consumer can detect drift without inlining the file.
+
+| `format` | Usual file |
+| --- | --- |
+| `agents-md` | `AGENTS.md` |
+| `claude-md` | `CLAUDE.md` |
+| `markdown` | Other Markdown instructions |
+| `text` | Plain text |
+| `custom` | A project-specific convention |
+
+`format` is an open lowercase token, like `channel.type`. A convention that does not appear in the table is still valid. The token is not the filename: `path` can be `AGENTS.md` while `format` is `agents-md`.
+
+### 9.2 Agent Skills (`SKILL.md`)
+
+An [Agent Skill](https://agentskills.io/specification) is a directory whose instructions live in `SKILL.md`. `skills[]` names that skill for this bot. `path` SHOULD point at the `SKILL.md` file, for example `skills/code-review/SKILL.md`. `summary` or `content` MAY carry a short form for a knowledge base that does not fetch the file. `sha256` is the digest of the skill file, the same lowercase SHA-256 used by `instructions.files[]` and `files[]`. `version` is the skill's own version label.
+
+Botfile does not parse `SKILL.md` front matter and does not become the skill. The skill file remains the skill. The manifest records where it was at export time and which bytes were hashed.
+
+### 9.3 MCP (Model Context Protocol)
+
+[MCP](https://modelcontextprotocol.io) is how a bot calls tools on a server. A connector with `type` `mcp` is one of those servers. The server definition, its tools, and its credentials stay with the runtime and the MCP server. The Botfile records the connection a reviewer can audit.
+
+`transport` says how the runtime reaches it:
+
+| Value | Meaning |
+| --- | --- |
+| `streamable-http` | Current remote MCP transport (Streamable HTTP). |
+| `http` | Plain HTTP. |
+| `sse` | Legacy HTTP+SSE transport from MCP `2024-11-05`. |
+| `stdio` | Local process on standard streams. |
+| `custom` | Another transport the runtime understands. |
+
+`url` is the public endpoint when the server has one. `registryRef` names the server without authenticating to it. It is one of:
+
+- an MCP Registry server name, such as `io.modelcontextprotocol/github`
+- a package name, such as `@modelcontextprotocol/server-filesystem` or `server-filesystem`
+- an absolute `http` or `https` URL of a registry entry
+
+`registryRef` MUST NOT contain a token, an env assignment (`TOKEN=...` or `${TOKEN}`), userinfo, or a credential query parameter. An `https` value uses the public URL rule. Scopes stay permission names. The credential that authenticates the connection stays in the secret store.
+
+### 9.4 A2A Agent Cards
+
+An [A2A](https://a2a-protocol.org/) Agent Card is the discovery document for an agent. Clients fetch it at `/.well-known/agent-card.json` on the agent's origin.
+
+`profile.agentCard` is the public URL of this bot's card. `teammates[].agentCard` is the public URL of a peer's card. Both are `publicUrl` values: `http` or `https`, no userinfo, and no query parameter named `token`, `api_key`, `apiKey`, `access_token`, `password`, or `secret`.
+
+The card describes how to talk to the agent. The Botfile describes how the bot is configured. Each file MAY link to the other. Neither file embeds the other's credentials.
+
+## 10. Prior art
+
+Botfile sits next to several 2026 formats. Each one solves a different job. The formats in [section 9](#9-interoperability) are documents a Botfile points at. The projects below are not embedded in the schema.
 
 [listfold/botfile](https://github.com/listfold/botfile) is a symlink farm. `config.toml` maps a git source of skills and instructions onto the directories local agent harnesses already read. It manages files on a machine.
 
@@ -367,7 +437,7 @@ Botfile sits next to several 2026 formats. Each one solves a different job.
 
 Botfile v1 is the operational record used for documentation and knowledge-base sync. It captures routines and triggers, durable memory, skills, connectors, files, channels, and teammates, and it leaves credentials in the secret store.
 
-## 10. Validation
+## 11. Validation
 
 From a checkout:
 
@@ -376,4 +446,4 @@ npm install
 npm test
 ```
 
-The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. Continuous integration runs the same command on pull requests and on pushes to `main`.
+The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. Continuous integration runs the same command on pull requests and on pushes to `main`.
