@@ -50,6 +50,7 @@ a {
 }
 
 a:focus-visible,
+button:focus-visible,
 pre:focus-visible {
   outline: 2px solid var(--wz-focus);
   outline-offset: 2px;
@@ -102,6 +103,19 @@ section {
   margin-top: var(--wz-space-8);
 }
 
+.prompt {
+  margin-top: var(--wz-space-8);
+}
+
+.prompt .actions {
+  margin-top: 0;
+}
+
+.prompt pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .button {
   padding: var(--wz-space-3) var(--wz-space-6);
   border: var(--wz-border-width) solid var(--wz-text-muted);
@@ -113,17 +127,31 @@ section {
     border-color var(--wz-duration-fast) var(--wz-ease-standard);
 }
 
+button.button {
+  font: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+#copy-prompt {
+  min-width: 9.5rem;
+  text-align: center;
+}
+
 .button:hover {
   border-color: var(--wz-primary-text);
 }
 
-.button.primary {
+.button.primary,
+button.button.primary {
   border-color: var(--wz-primary-text);
   background: var(--wz-primary);
   color: var(--wz-void-hex);
 }
 
-.button.primary:hover {
+.button.primary:hover,
+button.button.primary:hover {
   background: var(--wz-primary-hover);
 }
 
@@ -184,6 +212,18 @@ footer {
   border-top: var(--wz-border-width) solid var(--wz-line);
   color: var(--wz-text-muted);
   font-size: var(--wz-text-caption);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 30rem) {
