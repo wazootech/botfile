@@ -1,6 +1,6 @@
 # Botfile
 
-Botfile is a JSON and YAML manifest for one AI bot. It records the bot's profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates so that state can be reviewed, versioned, and synced into a knowledge base.
+Botfile is a JSON and YAML manifest for one AI bot. It records the bot's profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates so that state can be reviewed, versioned, and synced into a knowledge base. Document version 1.1 can also point at `AGENTS.md`, `SKILL.md`, MCP servers, and A2A Agent Cards. Those files stay where they are. Version 1.0 documents stay valid.
 
 Credentials stay in the runtime's secret store. A Botfile names connectors, scopes, and public endpoints, and it records a redaction where a secret was removed.
 
@@ -30,7 +30,7 @@ Pin v1 from JSON with `$schema`:
 
 `https://botfile.wazoo.dev/schema.json` is the latest-stable alias. While v1 is current, that URL serves this same document.
 
-In YAML, quote `botfileVersion` (`1.0` without quotes is a number) and point the language server at the schema:
+In YAML, quote `botfileVersion` (an unquoted `1.0` or `1.1` is a number) and point the language server at the schema:
 
 ```yaml
 # yaml-language-server: $schema=https://botfile.wazoo.dev/v1/schema.json
@@ -47,7 +47,7 @@ The same header works with the alias:
 # yaml-language-server: $schema=https://botfile.wazoo.dev/schema.json
 ```
 
-[`examples/minimal.botfile.json`](examples/minimal.botfile.json) is the document above. [`examples/assistant.botfile.json`](examples/assistant.botfile.json) is a full assistant with routines, skills, memory, connectors, and a teammate. Field definitions, versioning, and secret-hygiene rules are in [`SPEC.md`](SPEC.md).
+[`examples/minimal.botfile.json`](examples/minimal.botfile.json) is the `"1.0"` document above. [`examples/assistant.botfile.json`](examples/assistant.botfile.json) is a `"1.1"` assistant with routines, skills, memory, connectors, a teammate, and the interoperability fields. Field definitions, versioning, and secret-hygiene rules are in [`SPEC.md`](SPEC.md).
 
 ## Layout
 
@@ -73,7 +73,20 @@ The test compiles the schema, checks that `schema.json` matches `v1/schema.json`
 
 ## Secret hygiene
 
-Write permission names, public URLs, and redaction records. Leave access tokens, refresh tokens, API keys, passwords, private keys, cookies, and connection strings that embed a credential out of the file. Typed objects reject unknown fields, so a `token` or `apiKey` property does not validate. `extensions` also rejects credential-like keys. Exporters keep the same material out of free-text fields such as `prompt`, `content`, and `customInstructions`. When something is removed, add a `memory.redactions` entry that explains the removal and does not quote the secret.
+Write permission names, public URLs, and redaction records. Leave access tokens, refresh tokens, API keys, passwords, private keys, cookies, env values, and connection strings that embed a credential out of the file. `agentCard` URLs and `registryRef` follow that rule: no userinfo, no credential query parameters, and no env assignments. Typed objects reject unknown fields, so a `token` or `apiKey` property does not validate. `extensions` also rejects credential-like keys. Exporters keep the same material out of free-text fields such as `prompt`, `content`, and `customInstructions`. When something is removed, add a `memory.redactions` entry that explains the removal and does not quote the secret.
+
+## Interoperability
+
+Botfile 1.1 points at four formats agents already share. Those files stay the source of that behavior, and the manifest records where they are. A `"1.0"` document that omits the new fields is still valid. Details and the normative rules are in [SPEC.md](SPEC.md#9-interoperability).
+
+| Layer | What Botfile records | What stays in the other format |
+| --- | --- | --- |
+| [`AGENTS.md`](https://agents.md) | `instructions.files[]` with `path`, `description`, `sha256`, and `format: agents-md` (also `claude-md`, `markdown`, `text`, `custom`, or another lowercase token) | The instruction file |
+| [Agent Skills](https://agentskills.io/specification) (`SKILL.md`) | `skills[].path`, plus optional `sha256` and `version` | The skill document |
+| [MCP](https://modelcontextprotocol.io) | `connectors[]` with `type: mcp`, optional `transport` (`streamable-http`, `http`, `sse`, `stdio`, `custom`) and `registryRef` | The server, its tools, and its credentials |
+| [A2A Agent Cards](https://a2a-protocol.org/) | `profile.agentCard` and `teammates[].agentCard`, public `/.well-known/agent-card.json` URLs | The discovery card |
+
+`registryRef` is a registry server name (`io.modelcontextprotocol/github`), a package name (`@modelcontextprotocol/server-filesystem`), or a public registry URL. It carries no token and no env value. Agent Card URLs follow the same public-URL rule as every other URL in the file.
 
 ## Prior art
 

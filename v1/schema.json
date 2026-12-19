@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://botfile.wazoo.dev/v1/schema.json",
-  "$comment": "Botfile v1. Secret-free operational manifest for one AI bot. https://github.com/wazootech/botfile",
+  "$comment": "Botfile v1, document versions 1.0 and 1.1. Secret-free operational manifest for one AI bot. https://github.com/wazootech/botfile",
   "title": "Botfile",
-  "description": "Botfile v1 is a secret-free JSON or YAML manifest of one AI bot's operational state: profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates. Documents are for review, version control, and knowledge-base sync. Tokens, passwords, API keys, private keys, and other credentials are out of scope for every field. This document is the pinned v1 schema. The latest stable alias is https://botfile.wazoo.dev/schema.json and carries the same contents while v1 is the stable major.",
+  "description": "Botfile v1 is a secret-free JSON or YAML manifest of one AI bot's operational state: profile, instructions, routines, skills, durable memory, connectors, files, channels, and teammates. Document version \"1.0\" is the original shape. Document version \"1.1\" adds optional interoperability fields for AGENTS.md instruction files, SKILL.md skills, MCP connectors, and A2A Agent Cards. Every \"1.0\" document remains valid. Documents are for review, version control, and knowledge-base sync. Tokens, passwords, API keys, private keys, env values, and other credentials are out of scope for every field, including the 1.1 fields. This document is the pinned v1 schema. The latest stable alias is https://botfile.wazoo.dev/schema.json and carries the same contents while v1 is the stable major.",
   "type": "object",
   "additionalProperties": false,
   "required": ["botfileVersion", "profile"],
@@ -83,8 +83,8 @@
     "botfileVersion": {
       "title": "Botfile version",
       "type": "string",
-      "enum": ["1.0"],
-      "description": "Document version. Published v1 documents use \"1.0\". Later compatible minors are added to this enum in place on the v1 schema URL. In YAML, quote the value so it stays a string."
+      "enum": ["1.0", "1.1"],
+      "description": "Document version. \"1.0\" is the original v1 document. \"1.1\" is the compatible revision that adds optional interoperability fields. Old \"1.0\" documents remain valid. Later compatible minors are added to this enum in place on the v1 schema URL. In YAML, quote the value so it stays a string."
     },
     "identifier": {
       "type": "string",
@@ -134,6 +134,21 @@
       "format": "uri",
       "pattern": "^(?!.*://[^/\\s]*@)(?!.*[?&#](?:[Tt][Oo][Kk][Ee][Nn]|[Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt])=)https?://[^\\s@]+$",
       "description": "Absolute http(s) URL with no userinfo and no credential query parameters."
+    },
+    "registryRef": {
+      "title": "Registry reference",
+      "description": "Non-secret MCP Registry server name (io.modelcontextprotocol/github), package name (@modelcontextprotocol/server-filesystem or server-filesystem), or absolute http(s) URL of a registry entry. No tokens, env assignments, userinfo, or credential query parameters.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/publicUrl"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+        }
+      ]
     },
     "safePropertyName": {
       "type": "string",
@@ -336,6 +351,10 @@
             "$ref": "#/$defs/link"
           },
           "description": "Public links."
+        },
+        "agentCard": {
+          "$ref": "#/$defs/publicUrl",
+          "description": "Public URL of this bot's A2A Agent Card, conventionally served at /.well-known/agent-card.json. No userinfo and no credential query parameters."
         }
       }
     },
@@ -373,7 +392,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["path"],
-      "description": "External instruction document. The path is a reference, not a copy of a secret store.",
+      "description": "External instruction document, such as AGENTS.md or CLAUDE.md. format names the convention. The path is a reference, not a copy of a secret store.",
       "properties": {
         "path": {
           "$ref": "#/$defs/referenceString"
@@ -383,6 +402,13 @@
           "minLength": 1,
           "maxLength": 2000,
           "description": "What the file contains."
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Instruction-file format token. Common values: agents-md, claude-md, markdown, text, custom. Other lowercase tokens are valid, in the same way as channel.type, so a new instruction format does not require a schema change."
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
@@ -721,7 +747,17 @@
         },
         "path": {
           "$ref": "#/$defs/referenceString",
-          "description": "Workspace-relative path or URL of the skill document."
+          "description": "Workspace-relative path or URL of the skill document. For an Agent Skill this SHOULD be the SKILL.md file."
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Lowercase hexadecimal SHA-256 of the skill file bytes. Same digest as instructions.files[] and files[]."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Version label for the skill document, such as a SKILL.md revision or package version. A label, not a secret."
         },
         "content": {
           "type": "string",
@@ -929,7 +965,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "name", "type"],
-      "description": "A connected service, MCP server, or plugin. Scopes name permissions. Tokens and client secrets stay in the runtime secret store.",
+      "description": "A connected service, MCP server, or plugin. Scopes name permissions. transport and registryRef describe how an MCP server is reached and which registry entry or package it is. Tokens, client secrets, and env values stay in the runtime secret store.",
       "properties": {
         "id": {
           "$ref": "#/$defs/identifier"
@@ -944,6 +980,15 @@
           "type": "string",
           "enum": ["mcp", "plugin", "service", "http", "custom"],
           "description": "Kind of connection. The product name belongs in name."
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["streamable-http", "http", "sse", "stdio", "custom"],
+          "description": "How the runtime reaches the connector. Meaningful for type mcp. streamable-http is the current remote MCP transport. http is plain HTTP. sse is the legacy HTTP+SSE transport. stdio is a local process. custom is any other transport."
+        },
+        "registryRef": {
+          "$ref": "#/$defs/registryRef",
+          "description": "Non-secret MCP Registry server name, package name, or public registry URL. No tokens, env assignments, userinfo, or credential query parameters."
         },
         "status": {
           "type": "string",
@@ -1097,6 +1142,10 @@
         "botfile": {
           "$ref": "#/$defs/referenceString",
           "description": "Path or URL of the peer's Botfile."
+        },
+        "agentCard": {
+          "$ref": "#/$defs/publicUrl",
+          "description": "Public URL of the peer bot's A2A Agent Card, conventionally served at /.well-known/agent-card.json. No userinfo and no credential query parameters."
         }
       }
     }
