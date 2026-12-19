@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -619,5 +621,35 @@ test("export Agent Skill matches the v1.1 schema", () => {
     for (const marker of SECRET_MARKERS) {
       assert.equal(marker.test(text), false, `${rel} matched ${marker}`);
     }
+  }
+});
+
+test("the built landing page includes the README copy-paste prompt", () => {
+  const out = mkdtempSync(path.join(tmpdir(), "botfile-site-"));
+  try {
+    execFileSync(process.execPath, [path.join(root, "scripts/build-site.mjs"), out], { stdio: "pipe" });
+    const html = readFileSync(path.join(out, "index.html"), "utf8");
+    const readme = readText("README.md");
+    const heading = "## Generate a Botfile from your Grok Bot";
+    const quick = "## Quick start";
+    const generate = readme.slice(readme.indexOf(heading), readme.indexOf(quick));
+    const paste = generate.match(/```text\n([\s\S]*?)```/);
+    assert.ok(paste, "README copy-paste prompt");
+    const prompt = paste[1].replace(/\n$/, "");
+    const escaped = prompt.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const block = html.match(/<code id="export-prompt">([\s\S]*?)<\/code>/);
+    assert.ok(block, "built site copy-paste prompt");
+    assert.equal(block[1], escaped);
+    assert.equal(html.includes("{{EXPORT_PROMPT}}"), false);
+    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/export-botfile/SKILL.md"));
+    assert.ok(html.indexOf('id="export"') < html.indexOf('id="start"'), "prompt is above the rest of the page");
+    assert.match(html, /<button type="button" class="button primary" id="copy-prompt">Copy<\/button>/);
+    assert.match(html, /copyButton\.textContent = "Copied"/);
+    assert.match(
+      html,
+      /href="https:\/\/github\.com\/wazootech\/botfile\/blob\/main\/skills\/export-botfile\/SKILL\.md"/,
+    );
+  } finally {
+    rmSync(out, { recursive: true, force: true });
   }
 });

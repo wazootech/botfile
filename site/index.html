@@ -31,6 +31,16 @@
       <section class="hero">
         <h1>One file that describes your AI bot</h1>
         <p>Botfile is an open JSON and YAML format. It records who a bot is, what it does, and what it knows, so you can review it, version it, and share it.</p>
+        <div class="prompt">
+          <h2 id="export">Paste this into your Grok Bot</h2>
+          <p>It fetches the export instructions and returns one Botfile 1.1 manifest.</p>
+          <pre tabindex="0" aria-labelledby="export"><code id="export-prompt">{{EXPORT_PROMPT}}</code></pre>
+          <p class="actions">
+            <button type="button" class="button primary" id="copy-prompt">Copy</button>
+            <a class="button" href="https://github.com/wazootech/botfile/blob/main/skills/export-botfile/SKILL.md">View the export skill</a>
+          </p>
+          <p id="copy-status" class="visually-hidden" role="status"></p>
+        </div>
         <p class="actions">
           <a class="button primary" href="https://github.com/wazootech/botfile/blob/main/SPEC.md">Read the spec</a>
           <a class="button" href="/v1/schema.json">View the schema</a>
@@ -82,5 +92,46 @@
     <footer>
       <p>Made by <a href="https://wazoo.dev/">Wazoo</a>. <a href="https://github.com/wazootech/botfile/blob/main/LICENSE">MIT license</a>.</p>
     </footer>
+    <script>
+      const copyButton = document.getElementById("copy-prompt");
+      const exportPrompt = document.getElementById("export-prompt");
+      const copyStatus = document.getElementById("copy-status");
+      let copyTimer;
+
+      copyButton.addEventListener("click", async () => {
+        const text = exportPrompt.textContent.trim();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.left = "-9999px";
+            document.body.append(area);
+            area.select();
+            const ok = document.execCommand("copy");
+            area.remove();
+            if (!ok) throw new Error("copy failed");
+          }
+        } catch {
+          copyButton.textContent = "Copy failed";
+          copyStatus.textContent = "Copy failed";
+          window.clearTimeout(copyTimer);
+          copyTimer = window.setTimeout(resetCopy, 2000);
+          return;
+        }
+        copyButton.textContent = "Copied";
+        copyStatus.textContent = "Copied";
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(resetCopy, 2000);
+      });
+
+      function resetCopy() {
+        copyButton.textContent = "Copy";
+        copyStatus.textContent = "";
+      }
+    </script>
   </body>
 </html>
