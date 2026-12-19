@@ -1,0 +1,33 @@
+// Cloudflare Workers Builds config for botfile.wazoo.dev.
+//
+// Static assets only: no Worker script. Workers Builds runs
+// `node scripts/build-site.mjs`, which writes the landing page and both schema
+// paths to _site/, then deploys on every push to main.
+//
+// On other branches it runs `npx wrangler preview`, which serves
+// <branch>.preview.botfile.wazoo.dev. That route is preview-only:
+// `enabled: false` keeps production traffic off the hostname.
+{
+  "$schema": "https://unpkg.com/wrangler@4.112.0/config-schema.json",
+  "name": "botfile",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "_site",
+    "not_found_handling": "404-page",
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "previews": {},
+  "routes": [
+    {
+      "pattern": "botfile.wazoo.dev",
+      "custom_domain": true,
+    },
+    {
+      "pattern": "preview.botfile.wazoo.dev",
+      "custom_domain": true,
+      "previews_enabled": true,
+      "enabled": false,
+    },
+  ],
+}
