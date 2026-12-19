@@ -97,10 +97,15 @@ section {
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: var(--wz-space-4);
   margin-top: var(--wz-space-8);
+}
+
+.hero > .actions {
+  margin-top: var(--wz-space-4);
 }
 
 .prompt {
@@ -117,10 +122,19 @@ section {
 }
 
 .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
   padding: var(--wz-space-3) var(--wz-space-6);
   border: var(--wz-border-width) solid var(--wz-text-muted);
   border-radius: var(--wz-radius);
   color: var(--wz-heading);
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: var(--wz-leading-body);
+  text-align: center;
   text-decoration: none;
   transition:
     background var(--wz-duration-fast) var(--wz-ease-standard),
@@ -128,15 +142,10 @@ section {
 }
 
 button.button {
-  font: inherit;
-  letter-spacing: inherit;
+  margin: 0;
+  appearance: none;
   background: transparent;
   cursor: pointer;
-}
-
-#copy-prompt {
-  min-width: 9.5rem;
-  text-align: center;
 }
 
 .button:hover {
@@ -229,6 +238,10 @@ footer {
 @media (max-width: 30rem) {
   h1 {
     font-size: 2rem;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
   }
 
   dl div {
