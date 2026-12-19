@@ -41,6 +41,9 @@ test("the landing page includes the export and import prompts", () => {
   assert.equal(codeText(html, "import-prompt"), escapeHtml(importPrompt));
   assert.equal(html.includes("{{EXPORT_PROMPT}}"), false);
   assert.equal(html.includes("{{IMPORT_PROMPT}}"), false);
+  assert.match(exportPrompt, /Botfile 1\.2/);
+  assert.match(html, /returns one Botfile 1\.2 manifest/);
+  assert.match(html, /Include a Botfile 1\.0, 1\.1, or 1\.2 manifest/);
   assert.ok(exportPrompt.includes("skills/botfile-export/SKILL.md"));
   assert.equal(exportPrompt.includes("skills/botfile-import/SKILL.md"), false);
   assert.ok(importPrompt.includes("skills/botfile-import/SKILL.md"));

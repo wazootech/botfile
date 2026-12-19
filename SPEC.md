@@ -1,11 +1,11 @@
 # Botfile Specification
 
 Status: stable  
-Version: 1.1  
+Version: 1.2  
 Schema: [JSON Schema draft 2020-12](https://json-schema.org/draft/2020-12/schema)  
 Canonical id: `https://botfile.wazoo.dev/v1/schema.json`
 
-Document versions `"1.0"` and `"1.1"` are both valid. `"1.1"` adds optional fields. It does not invalidate `"1.0"`.
+Document versions `"1.0"`, `"1.1"`, and `"1.2"` are all valid. `"1.1"` and `"1.2"` add optional fields. They do not invalidate `"1.0"`.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -64,7 +64,7 @@ profile:
   name: Minimal
 ```
 
-`botfileVersion` MUST be the string `"1.0"` or `"1.1"`. In YAML, quote it. An unquoted `1.0` or `1.1` is a number and does not validate.
+`botfileVersion` MUST be the string `"1.0"`, `"1.1"`, or `"1.2"`. In YAML, quote it. An unquoted `1.0`, `1.1`, or `1.2` is a number and does not validate.
 
 Quote YAML cron expressions. A bare `*` starts an alias. Quote any address that starts with `#`, such as `"#engineering"`.
 
@@ -96,7 +96,7 @@ Conforming validators MUST treat `format` as an assertion for `date-time`, `dura
 
 Unknown properties outside `extensions` fail validation. That is intentional: a typo should not disappear into a free-form bag. Runtime-specific data goes in `extensions`.
 
-`botfileVersion` `"1.1"` is the minor in the second row. It adds the optional fields in [section 9](#9-interoperability). `"1.0"` stays in the enum, and a document that omits the new fields still validates. The schema accepts the new fields on either version. A producer that sets any of them SHOULD use `"1.1"`, so a reader can see which revision the document was written against.
+`botfileVersion` `"1.1"` and `"1.2"` are minors in the second row. `"1.1"` adds the optional fields in [section 9](#9-interoperability). `"1.2"` accepts GitHub App `[bot]` handles and dot-separated handles, and adds the optional `identities` arrays in [section 9.5](#95-handles-and-identities). `"1.0"` and `"1.1"` stay in the enum, and a document that omits the new fields still validates. The schema accepts the new fields on any version. A producer that sets a 1.1 field SHOULD use `"1.1"` or later, and a producer that sets `identities` or a handle with a dot or a `[bot]` suffix SHOULD use `"1.2"`, so a reader can see which revision the document was written against.
 
 ## 4. Secret hygiene
 
@@ -107,7 +107,7 @@ A conforming document MUST NOT contain:
 - connection strings or URLs that embed those values (userinfo such as `https://user:pass@host`, or query parameters such as `token`, `api_key`, `password`, or `secret`)
 - the removed secret, quoted inside a redaction reason or any other free-text field
 
-The schema enforces the structural half of this rule. Objects list their fields and reject anything else, so `token`, `apiKey`, and `password` cannot appear on a profile, routine, skill, connector, or other typed object. `extensions` rejects property names that denote a credential, including nested objects. Public URL fields reject userinfo and those query names. That includes `profile.agentCard`, `teammates[].agentCard`, connector `url`, and an `https` `registryRef`. `connectors[].registryRef` is a registry name, a package name, or that kind of URL. It is not an env assignment (`TOKEN=...`, `${TOKEN}`) and not a token. Model settings such as `maxOutputTokens` and `max_tokens` remain valid extension keys.
+The schema enforces the structural half of this rule. Objects list their fields and reject anything else, so `token`, `apiKey`, and `password` cannot appear on a profile, routine, skill, connector, or other typed object. `extensions` rejects property names that denote a credential, including nested objects. Public URL fields reject userinfo and those query names. That includes `profile.agentCard`, `teammates[].agentCard`, `identities[].url`, connector `url`, and an `https` `registryRef`. `connectors[].registryRef` is a registry name, a package name, or that kind of URL. It is not an env assignment (`TOKEN=...`, `${TOKEN}`) and not a token. Model settings such as `maxOutputTokens` and `max_tokens` remain valid extension keys.
 
 The schema does not read prose. A secret pasted into `prompt`, `content`, `summary`, or `customInstructions` is still non-conforming. Exporters MUST remove it and SHOULD append a `memory.redactions` record that names the reason and the cleared fields.
 
@@ -143,7 +143,7 @@ Required fields are required by the schema. Conditional requirements are noted i
 | Field | Required | Type | Description |
 | --- | --- | --- | --- |
 | `$schema` | no | string | Schema URI. Pin the v1 URL, or use the alias for the latest stable major. |
-| `botfileVersion` | yes | `"1.0"` \| `"1.1"` | Document version. Quote it in YAML. `"1.1"` adds the optional fields in [section 9](#9-interoperability). `"1.0"` documents remain valid. |
+| `botfileVersion` | yes | `"1.0"` \| `"1.1"` \| `"1.2"` | Document version. Quote it in YAML. `"1.1"` adds the optional fields in [section 9](#9-interoperability), and `"1.2"` adds handles and identities ([section 9.5](#95-handles-and-identities)). `"1.0"` and `"1.1"` documents remain valid. |
 | `exportedAt` | no | date-time | RFC 3339 export time. Producers that serialize a live bot SHOULD set it. |
 | `source` | no | object | Runtime that produced the document. |
 | `profile` | yes | object | Identity of the bot. |
@@ -179,15 +179,16 @@ Required: `id`, `name`.
 | `name` | string | Display name. |
 | `title` | string | Short role label. |
 | `description` | string | What the bot is for. |
-| `handle` | string | Public handle with no leading `@`. |
+| `handle` | handle | Public handle with no leading `@`. May end in a GitHub App `[bot]` suffix and may contain dots. |
 | `avatar` | reference | Relative path or URL of an avatar image. |
 | `owner` | object | `name` is required. `kind` is `person`, `organization`, or `system`. `url` is a public page. |
 | `visibility` | `private` \| `internal` \| `public` | Who may read this manifest. |
 | `tags` | tag[] | Lowercase facets, unique. |
 | `links` | object[] | `href` is required. `rel` is a token such as `homepage`, `repository`, or `docs`. |
 | `agentCard` | public URL | This bot's [A2A](https://a2a-protocol.org/) Agent Card, conventionally `https://host/.well-known/agent-card.json`. No userinfo and no credential query parameters. |
+| `identities` | identity[] | Public accounts this bot uses on other platforms. See [section 9.5](#95-handles-and-identities). |
 
-Identifiers match `^[A-Za-z0-9][A-Za-z0-9._:-]*$` and are at most 128 characters. Tags match `^[a-z0-9][a-z0-9:+._-]*$`.
+Identifiers match `^[A-Za-z0-9][A-Za-z0-9._:-]*$` and are at most 128 characters. Handles match `^[A-Za-z0-9][A-Za-z0-9._-]*(\[bot\])?$` and are at most 64 characters. Tags match `^[a-z0-9][a-z0-9:+._-]*$`.
 
 ### 6.4 `instructions`
 
@@ -331,11 +332,12 @@ Required: `id`, `name`.
 | --- | --- | --- |
 | `id` | identifier | Stable id of the peer bot. Unique within `teammates`. |
 | `name` | string | Display name. |
-| `handle` | string | Public handle with no leading `@`. |
+| `handle` | handle | Public handle with no leading `@`. May end in a GitHub App `[bot]` suffix and may contain dots. |
 | `role` | string | What the peer does in relation to this bot. |
 | `relationship` | `peer` \| `delegate` \| `supervisor` | `peer` coordinates as an equal. `delegate` takes work from this bot. `supervisor` assigns work to this bot. |
 | `botfile` | reference | Path or URL of the peer's Botfile. |
 | `agentCard` | public URL | The peer's A2A Agent Card, conventionally `https://host/.well-known/agent-card.json`. Same public-URL rule as `profile.agentCard`. |
+| `identities` | identity[] | Public accounts this peer uses on other platforms. See [section 9.5](#95-handles-and-identities). |
 
 ### 6.12 `extensions`
 
@@ -347,7 +349,7 @@ Consumers MUST ignore extension keys they do not understand. Producers MUST keep
 
 A reference is a workspace-relative path (`skills/code-review/SKILL.md`) or an absolute URL. A public URL is an absolute `http` or `https` URL.
 
-Both forms MUST omit userinfo (`user:pass@host`) and MUST omit query parameters named `token`, `api_key`, `apiKey`, `access_token`, `password`, or `secret`, in any letter case. `profile.agentCard` and `teammates[].agentCard` are public URLs. An `https` `registryRef` is a public URL. A non-URL `registryRef` uses the same prohibition on userinfo, credential query parameters, and env assignments.
+Both forms MUST omit userinfo (`user:pass@host`) and MUST omit query parameters named `token`, `api_key`, `apiKey`, `access_token`, `password`, or `secret`, in any letter case. `profile.agentCard`, `teammates[].agentCard`, and `identities[].url` are public URLs. An `https` `registryRef` is a public URL. A non-URL `registryRef` uses the same prohibition on userinfo, credential query parameters, and env assignments.
 
 ## 7. Extensibility
 
@@ -425,6 +427,28 @@ An [A2A](https://a2a-protocol.org/) Agent Card is the discovery document for an 
 
 The card describes how to talk to the agent. The Botfile describes how the bot is configured. Each file MAY link to the other. Neither file embeds the other's credentials.
 
+### 9.5 Handles and identities
+
+Version 1.2 widens `handle` and adds `identities`.
+
+A handle is a public account name with no leading `@`. `profile.handle`, `teammates[].handle`, and `identities[].handle` share one definition: `^[A-Za-z0-9][A-Za-z0-9._-]*(\[bot\])?$`, at most 64 characters. That accepts:
+
+- a plain handle, such as `harbor`
+- a GitHub App bot login, such as `renovate[bot]` or `dependabot[bot]`. The `[bot]` suffix is part of the login. `my-app` and `my-app[bot]` are different accounts, so the suffix is kept.
+- a dot-separated handle, such as `bot.example.com`
+
+It still rejects a leading `@`, whitespace, slashes, query strings, and any bracket other than a trailing `[bot]`, such as `foo[bar]` or `foo[bot]x`. Handles that were valid in 1.0 and 1.1 stay valid.
+
+`profile.identities[]` and `teammates[].identities[]` list the public accounts a bot or a peer uses on other platforms. `profile.handle` stays the one primary handle. Each identity requires `platform` and `handle`:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `platform` | string | Lowercase platform token, the same form as `channel.type`. Common values: `github`, `slack`, `discord`, `x`, `bluesky`, `matrix`, `custom`. Other lowercase tokens are valid. |
+| `handle` | handle | The account's handle on that platform, with the same rule as `profile.handle`. |
+| `url` | public URL | Public profile URL on that platform. No userinfo and no credential query parameters. |
+
+An identity records a public name, never a credential. Unknown keys are rejected, so `token`, `apiKey`, and `password` cannot appear on an identity.
+
 ## 10. Prior art
 
 Botfile sits next to several 2026 formats. Each one solves a different job. The formats in [section 9](#9-interoperability) are documents a Botfile points at. The projects below are not embedded in the schema.
@@ -448,4 +472,4 @@ npm install
 npm test
 ```
 
-The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. It checks that [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md) cites the pinned schema and names the fields and enum values a 1.1 export uses. Continuous integration runs the same command on pull requests and on pushes to `main`.
+The suite compiles `v1/schema.json` with Ajv's draft 2020-12 entry point (`ajv/dist/2020`) in strict mode and with `ajv-formats`. It checks that `schema.json` is identical, resolves every `$ref`, validates the examples, rejects the invalid fixtures, and serves `/schema.json` and `/v1/schema.json` from a local static file server. It also checks that `"1.0"` documents still validate, that the `"1.1"` interoperability fields accept the values in [section 9](#9-interoperability), and that an `agentCard` URL with credentials or an invalid `sha256` on a skill fails. It checks that [`skills/botfile-export/SKILL.md`](skills/botfile-export/SKILL.md) cites the pinned schema and names the fields and enum values a 1.2 export uses. It checks that [`skills/botfile-import/SKILL.md`](skills/botfile-import/SKILL.md) accepts `"1.0"`, `"1.1"`, and `"1.2"` and documents handles and `identities`. Continuous integration runs the same command on pull requests and on pushes to `main`.

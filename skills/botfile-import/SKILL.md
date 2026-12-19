@@ -1,6 +1,6 @@
 ---
 name: botfile-import
-description: "Import a Botfile 1.0 or 1.1 JSON or YAML manifest into a live bot. Use when the user asks to import a Botfile, apply a manifest, restore a bot from a file, or load profile, instructions, memory, skills, or routines from a Botfile."
+description: "Import a Botfile 1.0, 1.1, or 1.2 JSON or YAML manifest into a live bot. Use when the user asks to import a Botfile, apply a manifest, restore a bot from a file, or load profile, instructions, memory, skills, or routines from a Botfile."
 license: MIT
 compatibility: "Optional network access to fetch https://botfile.wazoo.dev/v1/schema.json and a manifest URL. Runs in Grok and in other agents that can read and update their own configuration."
 metadata:
@@ -10,7 +10,7 @@ metadata:
 
 # Import a Botfile into a live bot
 
-Import one Botfile `"1.0"` or `"1.1"` manifest into the live bot that is following these instructions. The manifest may be JSON or YAML, inline in the conversation, a local file, or a URL. This works on a Grok Bot and on any other Agent Skills runtime that can read and update its own configuration.
+Import one Botfile `"1.0"`, `"1.1"`, or `"1.2"` manifest into the live bot that is following these instructions. The manifest may be JSON or YAML, inline in the conversation, a local file, or a URL. This works on a Grok Bot and on any other Agent Skills runtime that can read and update its own configuration.
 
 This document is the procedure. It is not the bot's persona. Do not copy it into `instructions`, `skills`, `memory`, or `extensions`.
 
@@ -31,7 +31,7 @@ Accept exactly one document for the bot that is running this procedure.
 - **Local file.** A path the runtime can read, such as `harbor.botfile.json` or `harbor.botfile.yaml`.
 - **URL.** An `http` or `https` URL with no userinfo and no query or fragment parameter named `token`, `api_key`, `api-key`, `apiKey`, `access_token`, `access-token`, `accessToken`, `password`, or `secret`, in any letter case. Fetch it without cookies and without an `Authorization` header. If a redirect fails that rule, stop. Do not send credentials to get the file.
 
-`"1.0"` and `"1.1"` are both valid inputs. Do not upgrade a `"1.0"` document, and do not require 1.1 fields on it. In YAML, `botfileVersion` must be a string. An unquoted `1.0` or `1.1` is a number. Report that and stop. Do not stringify it and continue.
+`"1.0"`, `"1.1"`, and `"1.2"` are all valid inputs. Do not upgrade a `"1.0"` or `"1.1"` document, and do not require newer fields on an older file. In YAML, `botfileVersion` must be a string. An unquoted `1.0`, `1.1`, or `1.2` is a number. Report that and stop. Do not stringify it and continue.
 
 If the message has several manifests, stop and ask which one to apply. Do not merge them. If the path or URL does not parse to one object, stop. Do not apply a guessed subset. Do not fetch an example from the Botfile repository unless the user gave that URL or path.
 
@@ -79,7 +79,7 @@ When the scan finds anything, ask whether to continue with those fields omitted 
 
 Read the live bot before you propose a change. Read only what the runtime actually stores:
 
-- profile: display name, stable id, handle, role, description, avatar, owner, visibility, links, public Agent Card URL
+- profile: display name, stable id, handle, role, description, avatar, owner, visibility, links, public Agent Card URL, and public accounts on other platforms (`identities`)
 - instructions: persona, standing rules, preferences, tone, style, and instruction files such as `AGENTS.md` or `CLAUDE.md`
 - routines: name, enabled flag, lifetime, schedule, trigger, prompt, delivery targets
 - skills: name, origin, `SKILL.md` path, version label, and the runtime's own summary or body
@@ -87,7 +87,7 @@ Read the live bot before you propose a change. Read only what the runtime actual
 - connectors: services and MCP servers, including kind, transport, registry id, scopes, public endpoint, and status
 - files: mounted knowledge files, paths, media types, and whether the bot may write them
 - channels: messaging surfaces, platform, public address, status, visibility
-- teammates: other bots, relationship, and a public Botfile or Agent Card URL
+- teammates: other bots, handle, relationship, a public Botfile or Agent Card URL, and public accounts on other platforms (`identities`)
 
 A section you could not read is a section you do not write. Say `not inspected`. Do not treat an unread section as empty.
 
@@ -111,14 +111,32 @@ Check every referenced local file or URL the manifest actually sets:
 - `skills[].path`
 - `files[].path`
 - `profile.agentCard`
+- `profile.identities[].url`
 - `teammates[].agentCard`
 - `teammates[].botfile`
+- `teammates[].identities[].url`
 
 A relative path is checked against the files the runtime can read. `found` means you read it. `missing` means you could look and it was not there. A public `http` or `https` URL is checked with a request that sends no cookies and no `Authorization` header. A 2xx response is `found`. Anything else you could request is `unreachable`. A URL that fails the public-URL rule in step 1 is `rejected`. Do not request it, and do not print it. When you cannot check, use `not checked` and say why (no filesystem, or no network). `not checked` is not `found`.
 
 When the manifest gives `sha256` and you read the bytes, hash them and compare. The pattern is `^[a-f0-9]{64}$`. A mismatch is `differs`, not `missing`. Do not overwrite a file to force the hash to match. Do not rebuild a file from `description`, `summary`, `sha256`, or its name.
 
 `profile` is one object and always pairs with the live profile. If `profile.id` differs from the live bot's id, say that in the first line of the plan. The manifest may be for a different bot. Do not change the live id unless the user confirms that id change as its own decision. The default is to keep the live id and continue with the other fields only after they confirm this file is meant for this bot.
+
+#### Handles and identities
+
+`profile.handle`, `teammates[].handle`, and `identities[].handle` share one rule: `^[A-Za-z0-9][A-Za-z0-9._-]*(\[bot\])?$`, at most 64 characters. That accepts a plain handle (`harbor`), a GitHub App login (`renovate[bot]`, `dependabot[bot]`), and a dot-separated handle (`bot.example.com`). The `[bot]` suffix is part of the login. `my-app` and `my-app[bot]` are different accounts, so keep the suffix when it is there and do not add one when it is not. Reject a leading `@`, whitespace, slashes, and any bracket other than a trailing `[bot]`, such as `foo[bar]` or `foo[bot]x`. When a handle changes, show `handle: live → manifest` with both strings in full so a suffix or a dot stays visible.
+
+`profile.identities` and `teammates[].identities` list public accounts on other platforms. `profile.handle` stays the one primary handle. Each identity requires `platform` and `handle`, and may include a public `url`. `platform` is a lowercase token, the same form as `channel.type`. Common values are `github`, `slack`, `discord`, `x`, `bluesky`, `matrix`, and `custom`. Other lowercase tokens are valid. Unknown keys fail validation, so an identity cannot carry `token`, `apiKey`, or `password`.
+
+Inspect identities only where the runtime stores them. If you could not read that list, say `not inspected` and do not write it. Pair identities inside one profile or one teammate on `platform` plus `handle`. Do not strip a dot or a `[bot]` suffix to force a match. Report each one:
+
+- `add` — in the manifest, not live
+- `update` — the same `platform` and `handle`, and `url` differs
+- `unchanged` — the same `platform`, `handle`, and `url`
+- `keep` — live only. Merge leaves it
+- `skip` — the runtime has no place to store identities. List every manifest identity (`platform`, `handle`, and `url` when present) and move the row to manual steps
+
+Merge adds manifest identities the live list does not have and keeps live identities the file omits. It updates `url` only for a confirmed pair. Replace may drop a live-only identity only when the runtime stores that list and the confirmed plan lists that delete. Teammate identities are reported with the teammate. Linking the teammate stays a manual step, so replace does not delete a live teammate or that teammate's identities. A public `identities[].url` uses the same check result as `agentCard`. Do not invent an account, and do not write a credential into an identity.
 
 ### 5. Preview and confirm
 
@@ -167,7 +185,7 @@ Re-read every section you wrote. Compare it to the confirmed rows. Then answer [
 
 Report each failure. These sit on top of the fetched schema. They do not replace it.
 
-1. One JSON object, or one YAML 1.2 object. `botfileVersion` is the string `"1.0"` or `"1.1"`.
+1. One JSON object, or one YAML 1.2 object. `botfileVersion` is the string `"1.0"`, `"1.1"`, or `"1.2"`.
 2. `profile.id` and `profile.name` match the patterns in the fetched schema.
 3. Every included object has the required fields from the fetched schema. Enums and patterns come from that schema. Unknown properties fail.
 4. Each `id` is unique in its array. Each `slug` is unique in its array. Each `files[].path` is unique in `files`.
@@ -178,6 +196,7 @@ Report each failure. These sit on top of the fetched schema. They do not replace
 9. Each redaction has `reason` and does not contain the removed value.
 10. No credential property names, URL userinfo, credential query or fragment parameters, or env assignments in `registryRef` or any other field.
 11. Every `sha256` matches `^[a-f0-9]{64}$`.
+12. Every `profile.handle`, `teammates[].handle`, and `identities[].handle` matches `^[A-Za-z0-9][A-Za-z0-9._-]*(\[bot\])?$` and is at most 64 characters. Each identity has `platform` and `handle` and no unknown keys.
 
 ## Match objects
 
@@ -207,7 +226,7 @@ Writable means the runtime exposes a place to store that field. When it does not
 
 | Section | Action | Rule |
 | --- | --- | --- |
-| `profile` | write | Name, title, description, handle, avatar, visibility, tags, links, owner, and `agentCard` when the runtime stores them. Handle has no leading `@`. Storing `agentCard` stores the URL. It does not publish the card. Keep the live id by default. |
+| `profile` | write | Name, title, description, handle, `identities`, avatar, visibility, tags, links, owner, and `agentCard` when the runtime stores them. A handle may end in `[bot]` and may contain dots. Do not strip a `[bot]` suffix and do not add one. Write `profile.identities` only when the runtime stores public platform accounts. Each item is `platform`, `handle`, and an optional public `url`. If the runtime has no place for identities, report them under manual steps. Storing `agentCard` stores the URL. It does not publish the card. Keep the live id by default. |
 | `instructions` text | write | `summary`, `persona`, `rules`, `preferences`, `style`, and `tone`. Lists follow the mode. Do not paste an instruction file's body into these fields. |
 | `instructions.files` | manual | References, not copies. Attach one only when the file was `found` and the user confirmed that row. |
 | `memory.entries` | write | Match on `id`. Write `type`, `content`, `entity`, `scope`, and `tags` from the file. Keep `createdAt` and `updatedAt` from the file when the runtime stores them. Do not stamp "now" over a timestamp the file already has. |
@@ -220,7 +239,7 @@ Writable means the runtime exposes a place to store that field. When it does not
 | `connectors` | manual | Install and authenticate. Do not write tokens. Do not set `status` to `connected` yourself. |
 | `files` | manual | Restore the bytes, then mount the path if the user asks. Omitted `readOnly` means `true` on create. |
 | `channels` | manual | Connect the surface. Do not ask for a bot token in chat. |
-| `teammates` | manual | Link the peer. Do not message them. |
+| `teammates` | manual | Link the peer. Report `handle` and `identities` with that link. Do not message them, and do not treat an identity as a connection. |
 | `extensions` | skip | Leave them out unless the user names one key the runtime actually stores, and the plan lists that key. |
 | `$schema`, `botfileVersion`, `exportedAt`, `source` | skip | Document metadata. |
 
@@ -238,7 +257,7 @@ Give only the rows the file contains. For each one, use the public fields below 
 
 **Vault.** For each redaction, give `fields`, `reason`, `entryId`, and `redactedAt` when present. Tell the user to create the secret again in the runtime's vault or secret store and to attach it to the connector, channel, or setting those fields name. Do not ask them to paste the secret into the chat or into the Botfile. Do not propose a placeholder, and do not generate a key. A redaction with no `entryId` has no memory entry to restore. Say that.
 
-**Teammates.** `name`, `id`, `handle`, `relationship`, `botfile`, and `agentCard`. `relationship` is `peer` (coordinates as an equal), `delegate` (takes work from this bot), or `supervisor` (assigns work to this bot). Tell the user to link that bot in the runtime's teammate settings. Include whether `botfile` and `agentCard` were `found`, `missing`, `unreachable`, or `not checked`. Do not claim the peer is linked.
+**Teammates.** `name`, `id`, `handle`, `relationship`, `botfile`, `agentCard`, and `identities`. `relationship` is `peer` (coordinates as an equal), `delegate` (takes work from this bot), or `supervisor` (assigns work to this bot). Keep a `[bot]` suffix and dots in `handle`. For each identity, give `platform`, `handle`, and public `url` when present, and whether that URL was `found`, `missing`, `unreachable`, `rejected`, or `not checked`. An identity is a public account name, not a login. Tell the user to link that bot in the runtime's teammate settings. Include whether `botfile` and `agentCard` were `found`, `missing`, `unreachable`, or `not checked`. Do not claim the peer is linked.
 
 **Files.** For each instruction file, mounted file, and skill path, give the path and the check result. When it is `missing` or `unreachable`, tell the user to put the file back at that location or to supply a new path. When it `differs`, say the bytes do not match `sha256` and do not overwrite the file. When `profile.agentCard` is `missing` or `unreachable`, say so. The URL on the profile is not the card.
 
@@ -247,7 +266,9 @@ Give only the rows the file contains. For each one, use the public fields below 
 - The schema URL did not return the pinned v1 document. Apply nothing.
 - Validation failed. List each failure. Apply nothing.
 - YAML `botfileVersion` is a number. Report it. Apply nothing.
-- The file is `"1.0"`. Accept it. Do not add 1.1 fields to the bot so that it looks newer.
+- The file is `"1.0"` or `"1.1"`. Accept it. Do not add newer fields so that it looks like `"1.2"`.
+- A handle ends in `[bot]` or contains a dot, such as `renovate[bot]` or `bot.example.com`. Keep it exactly. Do not strip the suffix, do not add one, and do not treat `[bot]` as a separate field.
+- `profile.identities` or `teammates[].identities` lists a public account. Show `platform` and `handle` in the plan. Write `profile.identities` only when the runtime stores that list. Otherwise report the accounts in the manual steps. Report teammate identities with the teammate link.
 - A secret is in prose the schema accepted. Warn with the field path and the kind. Drop the field. Do not echo the value.
 - A redaction has no `entryId`. There is no value to put back, and no entry to recreate from the reason.
 - `profile.id` does not match the live bot. Keep the live id unless that change is confirmed on its own.
@@ -267,6 +288,7 @@ Answer this list at the end of the reply, after a preview and after an apply. Us
 - Diff: every `memory.redactions` entry was shown, and every reference in step 4 has a check result.
 - Plan: the mode was stated, and a later reply confirmed that same plan before any write.
 - Writes: profile, instruction text, memory entries, user-created skills, and routines match the confirmed rows.
+- Identities: each `profile.identities` and `teammates[].identities` entry was shown as `platform` and `handle`, a `[bot]` suffix and dots were kept, and a list the runtime cannot store was reported instead of written.
 - Overwrite: merge kept live-only objects, and no field changed unless its row was confirmed.
 - Manual: connectors, channels, vault secrets, teammates, and external files were handed back without a fabricated credential.
 - Re-read: live state for every section you wrote matches what you reported.
