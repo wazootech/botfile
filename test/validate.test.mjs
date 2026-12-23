@@ -523,7 +523,7 @@ test("export Agent Skill matches the v1 schema", () => {
   const readme = readText("README.md");
   const spec = readText("SPEC.md");
   const rawSchemaUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/v1/schema.json";
-  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md";
+  const rawSkillUrl = "https://github.com/wazootech/botfile/raw/main/skills/botfile-export/SKILL.md";
 
   assert.equal(existsSync(path.join(root, "prompts/generate-botfile.md")), false);
   assert.equal(existsSync(path.join(root, "prompts")), false);
@@ -628,7 +628,7 @@ test("import Agent Skill matches the v1 schema and the README prompt", () => {
   const rel = "skills/botfile-import/SKILL.md";
   const skill = readText(rel);
   const readme = readText("README.md");
-  const rawSkillUrl = "https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-import/SKILL.md";
+  const rawSkillUrl = "https://github.com/wazootech/botfile/raw/main/skills/botfile-import/SKILL.md";
 
   assert.ok(skill.includes(CANONICAL_ID), "pinned schema URL");
   assert.ok(
@@ -733,7 +733,7 @@ test("the built landing page includes the README copy-paste prompt", () => {
     assert.ok(block, "built site copy-paste prompt");
     assert.equal(block[1], escaped);
     assert.equal(html.includes("{{EXPORT_PROMPT}}"), false);
-    assert.ok(prompt.includes("https://raw.githubusercontent.com/wazootech/botfile/main/skills/botfile-export/SKILL.md"));
+    assert.ok(prompt.includes("https://github.com/wazootech/botfile/raw/main/skills/botfile-export/SKILL.md"));
     assert.ok(html.indexOf('id="export"') < html.indexOf('id="start"'), "prompt is above the rest of the page");
     assert.match(html, /<button type="button" class="button primary" id="copy-prompt">Copy<\/button>/);
     assert.match(html, /copyButton\.textContent = "Copied"/);
