@@ -22,7 +22,8 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   margin: 0 0 var(--wz-space-4);
   color: var(--wz-heading);
   font-family: var(--wz-font-heading);
@@ -40,6 +41,10 @@ h2 {
   font-size: var(--wz-text-h2);
 }
 
+h3 {
+  font-size: var(--wz-text-h3);
+}
+
 p {
   margin: 0 0 var(--wz-space-4);
 }
@@ -51,7 +56,8 @@ a {
 
 a:focus-visible,
 button:focus-visible,
-pre:focus-visible {
+pre:focus-visible,
+.table:focus-visible {
   outline: 2px solid var(--wz-focus);
   outline-offset: 2px;
 }
@@ -177,6 +183,61 @@ pre {
   border-radius: var(--wz-radius);
   background: var(--wz-surface);
   font-size: var(--wz-text-caption);
+}
+
+.spec {
+  padding: var(--wz-space-8) 0;
+  overflow-wrap: anywhere;
+}
+
+.source {
+  color: var(--wz-text-muted);
+  font-size: var(--wz-text-caption);
+}
+
+.spec h2 {
+  margin-top: var(--wz-space-12);
+}
+
+.spec h3 {
+  margin-top: var(--wz-space-8);
+}
+
+.spec ul {
+  margin-bottom: var(--wz-space-4);
+}
+
+.spec :not(pre) > code {
+  color: var(--wz-heading);
+}
+
+.spec a > code {
+  color: inherit;
+}
+
+.table {
+  overflow-x: auto;
+  margin-bottom: var(--wz-space-4);
+}
+
+table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: var(--wz-text-caption);
+}
+
+th,
+td {
+  padding: var(--wz-space-3) var(--wz-space-4) var(--wz-space-3) 0;
+  border-bottom: var(--wz-border-width) solid var(--wz-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+th {
+  color: var(--wz-heading);
 }
 
 .key {
