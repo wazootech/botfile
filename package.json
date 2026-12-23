@@ -14,6 +14,7 @@
   },
   "scripts": {
     "build:site": "node scripts/build-site.mjs",
+    "render:og": "node scripts/render-og.mjs",
     "test": "node --test test/validate.test.mjs test/site.test.mjs"
   },
   "devDependencies": {

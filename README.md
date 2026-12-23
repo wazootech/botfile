@@ -93,9 +93,13 @@ test/validate.test.mjs          schema and example checks
 test/site.test.mjs              website checks
 site/                           landing page for botfile.wazoo.dev
 scripts/build-site.mjs          builds the website into _site/
+scripts/og.html                 source of the social image
+scripts/render-og.mjs           renders the social image to site/og.png
 ```
 
 `npm run build:site` writes the landing page and both schema paths to `_site/`. Cloudflare Workers Builds deploys it to <https://botfile.wazoo.dev> on every push to `main`, using [`wrangler.jsonc`](wrangler.jsonc).
+
+After editing `scripts/og.html`, run `npm run render:og` to update `site/og.png`. It needs an installed Chrome and network access for the fonts.
 
 ## Validate
 
