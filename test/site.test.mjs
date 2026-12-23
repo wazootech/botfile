@@ -5,6 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const origin = "https://botfile.wazoo.dev";
 const read = (rel) => readFileSync(`${root}${rel}`, "utf8");
 
 execFileSync(process.execPath, [`${root}scripts/build-site.mjs`]);
@@ -61,6 +62,54 @@ test("the landing page includes the export and import prompts", () => {
   assert.match(html, /<button type="button" class="button primary" id="copy-prompt">Copy<\/button>/);
   assert.match(html, /<button type="button" class="button primary" id="copy-import">Copy<\/button>/);
 });
+
+test("the social image is a 1200x630 PNG", () => {
+  const png = readFileSync(`${root}_site/og.png`);
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(png.toString("latin1", 12, 16), "IHDR");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+});
+
+test("the social tags describe the page and its image", () => {
+  const html = read("_site/index.html");
+  const [, canonical] = html.match(/<link rel="canonical" href="([^"]*)">/);
+  assert.equal(canonical, `${origin}/`);
+  assert.equal(metaContent(html, "og:url"), canonical);
+  assert.equal(metaContent(html, "og:site_name"), "Botfile");
+  assert.equal(metaContent(html, "og:title"), html.match(/<title>([^<]*)<\/title>/)[1]);
+  assert.equal(metaContent(html, "og:image"), `${origin}/og.png`);
+  assert.equal(metaContent(html, "og:image:type"), "image/png");
+  assert.equal(metaContent(html, "og:image:width"), "1200");
+  assert.equal(metaContent(html, "og:image:height"), "630");
+  assert.ok(metaContent(html, "og:image:alt"));
+  assert.equal(metaContent(html, "twitter:card"), "summary_large_image");
+});
+
+test("the JSON-LD names the site and its publisher", () => {
+  const [, json] = read("_site/index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  const data = JSON.parse(json);
+  assert.equal(data["@type"], "WebSite");
+  assert.equal(data.name, "Botfile");
+  assert.equal(data.url, `${origin}/`);
+  assert.deepEqual(data.publisher, { "@type": "Organization", name: "Wazoo", url: "https://wazoo.dev/" });
+});
+
+test("robots.txt names the sitemap, and every sitemap URL is a built page", () => {
+  assert.match(read("_site/robots.txt"), new RegExp(`^Sitemap: ${origin}/sitemap\\.xml$`, "m"));
+  const urls = [...read("_site/sitemap.xml").matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, url]) => new URL(url));
+  assert.ok(urls.length > 0);
+  for (const url of urls) {
+    assert.equal(url.origin, origin);
+    const rel = url.pathname.slice(1) || "index";
+    assert.ok(existsSync(`${root}_site/${rel}.html`), url.href);
+  }
+});
+
+function metaContent(html, name) {
+  const tag = html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`));
+  assert.ok(tag, name);
+  return tag[1];
+}
 
 function fencedPrompt(markdown, heading, next) {
   const start = markdown.indexOf(heading);
