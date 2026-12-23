@@ -1,8 +1,9 @@
 // Cloudflare Workers Builds config for botfile.wazoo.dev.
 //
-// Static assets only: no Worker script. Workers Builds runs
-// `node scripts/build-site.mjs`, which writes the landing page and both schema
-// paths to _site/, then deploys on every push to main.
+// Static assets only: no Worker script. Workers Builds installs the locked
+// dependencies and runs `node scripts/build-site.mjs`, which writes the landing
+// page, the spec page, and both schema paths to _site/, then deploys on every
+// push to main.
 //
 // On other branches it runs `npx wrangler preview`, which serves
 // <branch>.preview.botfile.wazoo.dev. That route is preview-only:

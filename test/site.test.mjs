@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { renderSpec } from "../scripts/render-spec.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const origin = "https://botfile.wazoo.dev";
@@ -17,11 +19,13 @@ test("the built site publishes both schema paths unchanged", () => {
 });
 
 test("every local link on the site's pages resolves", () => {
-  for (const page of ["index.html", "404.html"]) {
+  for (const page of ["index.html", "spec.html", "404.html"]) {
     const links = [...read(`_site/${page}`).matchAll(/(?:href|src)="\/([^"]*)"/g)];
     assert.ok(links.length > 0);
     for (const [, rel] of links) {
-      assert.ok(existsSync(`${root}_site/${rel || "index.html"}`), `${page}: /${rel}`);
+      // Cloudflare serves /spec from spec.html.
+      const file = path.extname(rel) ? rel : `${rel || "index"}.html`;
+      assert.ok(existsSync(`${root}_site/${file}`), `${page}: /${rel}`);
     }
   }
 });
@@ -70,10 +74,13 @@ test("the social image is a 1200x630 PNG", () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 });
 
-test("the social tags describe the page and its image", () => {
-  const html = read("_site/index.html");
+for (const [file, url] of [["index.html", `${origin}/`], ["spec.html", `${origin}/spec`]]) {
+  test(`the social tags describe ${url} and its image`, () => checkSocialTags(read(`_site/${file}`), url));
+}
+
+function checkSocialTags(html, url) {
   const [, canonical] = html.match(/<link rel="canonical" href="([^"]*)">/);
-  assert.equal(canonical, `${origin}/`);
+  assert.equal(canonical, url);
   assert.equal(metaContent(html, "og:url"), canonical);
   assert.equal(metaContent(html, "og:site_name"), "Botfile");
   assert.equal(metaContent(html, "og:title"), html.match(/<title>([^<]*)<\/title>/)[1]);
@@ -83,6 +90,76 @@ test("the social tags describe the page and its image", () => {
   assert.equal(metaContent(html, "og:image:height"), "630");
   assert.ok(metaContent(html, "og:image:alt"));
   assert.equal(metaContent(html, "twitter:card"), "summary_large_image");
+  assert.equal(metaContent(html, "og:description"), metaContent(html, "description"));
+}
+
+test("the landing and spec pages share everything but their own text", () => {
+  const own = /<title>.*|.*(?:"description"|"canonical"|"og:(?:title|description|url)").*|<script[\s\S]*?<\/script>| aria-current="page"|<main[\s\S]*<\/main>/g;
+  const [home, spec] = ["index.html", "spec.html"].map((page) =>
+    read(`_site/${page}`).replace(own, "").replace(/\s+/g, " "));
+  assert.equal(spec, home);
+  const text = (page, name) => metaContent(read(`_site/${page}`), name);
+  for (const name of ["og:title", "description"]) {
+    assert.notEqual(text("spec.html", name), text("index.html", name));
+  }
+});
+
+test("the landing page links to the spec page, and the sitemap lists it", () => {
+  assert.equal(read("_site/index.html").match(/href="\/spec"/g)?.length, 2);
+  assert.ok(read("_site/sitemap.xml").includes(`<loc>${origin}/spec</loc>`));
+});
+
+test("the spec page shows every heading, table, and code block of SPEC.md", () => {
+  const html = read("_site/spec.html");
+  const prose = read("SPEC.md").replace(/^```[\s\S]*?^```/gm, "");
+  const count = (text, pattern) => (text.match(pattern) ?? []).length;
+  assert.equal(html.includes("{{SPEC}}"), false);
+  assert.equal(count(html, /<h1[ >]/g), 1);
+  assert.equal(count(html, /<h[1-6][ >]/g), count(prose, /^#+ /gm));
+  assert.equal(count(html, /<div class="table"[^>]*><table>/g), count(prose, /^\| ---/gm));
+  assert.equal(count(html, /<pre /g), count(read("SPEC.md"), /^```\w+/gm));
+  assert.ok(html.includes("&lt;name&gt;.botfile.json"));
+  assert.ok(html.includes('href="https://github.com/wazootech/botfile/blob/main/SPEC.md"'));
+});
+
+test("every fragment link to the spec resolves to one heading id", () => {
+  const html = read("_site/spec.html");
+  const ids = [...html.matchAll(/ id="([^"]*)"/g)].map(([, id]) => id);
+  assert.equal(new Set(ids).size, ids.length);
+  // Ids that GitHub gives these headings.
+  for (const id of ["9-interoperability", "62-source", "91-agentsmd-and-other-instruction-files"]) {
+    assert.ok(ids.includes(id), id);
+  }
+  const links = [
+    ...html.matchAll(/(?:href="|aria-labelledby=")#?([^":/]+)"/g),
+    ...read("README.md").matchAll(/\(SPEC\.md#([^)]*)\)/g),
+  ];
+  assert.ok(links.length > 0);
+  for (const [, id] of links) assert.ok(ids.includes(id), `#${id}`);
+});
+
+test("the spec page has no relative links, and its GitHub links name real files", () => {
+  const targets = [...read("_site/spec.html").matchAll(/(?:href|src)="([^"]*)"/g)].map(([, target]) => target);
+  for (const target of targets) assert.match(target, /^(?:https:\/\/|\/|#)/);
+  const files = targets.map((target) => target.match(/wazootech\/botfile\/(blob|tree)\/main\/([^#]*)/)).filter(Boolean);
+  assert.ok(files.some(([, kind]) => kind === "tree"));
+  for (const [target, kind, rel] of files) {
+    assert.equal(statSync(`${root}${rel}`).isDirectory(), kind === "tree", target);
+  }
+});
+
+test("the renderer escapes code, and links schemas to the site and other files to GitHub", () => {
+  const html = renderSpec("# A `b`\n\n# A b\n\n[s](schema.json) [v](./v1/schema.json) [r](README.md#layout) [d](SPEC.md#a-b)\n");
+  assert.deepEqual([...html.matchAll(/(?:id|href)="([^"]*)"/g)].map(([, value]) => value), [
+    "a-b",
+    "a-b-1",
+    "/schema.json",
+    "/v1/schema.json",
+    "https://github.com/wazootech/botfile/blob/main/README.md#layout",
+    "#a-b",
+  ]);
+  assert.match(renderSpec("```html\n<b>&\n```"), /<code>&lt;b&gt;&amp;<\/code>/);
+  assert.throws(() => renderSpec("[x](missing.md)"), /missing file: missing\.md/);
 });
 
 test("the JSON-LD names the site and its publisher", () => {

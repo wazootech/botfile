@@ -77,7 +77,7 @@ The same header works with the alias:
 # yaml-language-server: $schema=https://botfile.wazoo.dev/schema.json
 ```
 
-[`examples/minimal.botfile.json`](examples/minimal.botfile.json) is the `"1.0"` document above. [`examples/assistant.botfile.json`](examples/assistant.botfile.json) is a `"1.1"` assistant with routines, skills, memory, connectors, a teammate, and the interoperability fields. Field definitions, versioning, and secret-hygiene rules are in [`SPEC.md`](SPEC.md).
+[`examples/minimal.botfile.json`](examples/minimal.botfile.json) is the `"1.0"` document above. [`examples/assistant.botfile.json`](examples/assistant.botfile.json) is a `"1.1"` assistant with routines, skills, memory, connectors, a teammate, and the interoperability fields. Field definitions, versioning, and secret-hygiene rules are in [`SPEC.md`](SPEC.md), also published at <https://botfile.wazoo.dev/spec>.
 
 ## Layout
 
@@ -91,13 +91,14 @@ examples/invalid/               fixtures that must fail validation
 SPEC.md                         field reference and normative rules
 test/validate.test.mjs          schema and example checks
 test/site.test.mjs              website checks
-site/                           landing page for botfile.wazoo.dev
+site/                           pages, styles, and images for botfile.wazoo.dev
 scripts/build-site.mjs          builds the website into _site/
+scripts/render-spec.mjs         renders SPEC.md for the /spec page
 scripts/og.html                 source of the social image
 scripts/render-og.mjs           renders the social image to site/og.png
 ```
 
-`npm run build:site` writes the landing page and both schema paths to `_site/`. Cloudflare Workers Builds deploys it to <https://botfile.wazoo.dev> on every push to `main`, using [`wrangler.jsonc`](wrangler.jsonc).
+`npm run build:site` writes the landing page, the spec page, and both schema paths to `_site/`. Run `npm ci` first. The spec page is built from `SPEC.md`, so edit only that file. Cloudflare Workers Builds deploys it to <https://botfile.wazoo.dev> on every push to `main`, using [`wrangler.jsonc`](wrangler.jsonc).
 
 After editing `scripts/og.html`, run `npm run render:og` to update `site/og.png`. It needs an installed Chrome and network access for the fonts.
 
